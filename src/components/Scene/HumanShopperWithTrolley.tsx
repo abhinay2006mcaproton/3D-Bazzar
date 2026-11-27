@@ -1,35 +1,112 @@
-import React, { useRef } from 'react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { useGLTF, useAnimations, Text } from '@react-three/drei';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useCameraStore } from '../../store/cameraStore';
-import { useCartStore } from '../../store/cartStore';
+import { useCartStore, productsMap } from '../../store/cartStore';
 import { formatINR } from '../../utils/format';
+
+// Preload the rigged humanoid shopper GLB
+useGLTF.preload('/models/shopper.glb');
 
 export const HumanShopperWithTrolley: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
-  const headRef = useRef<THREE.Group>(null);
-  const torsoRef = useRef<THREE.Group>(null);
-  const leftLegRef = useRef<THREE.Group>(null);
-  const rightLegRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Group>(null);
-  const rightArmRef = useRef<THREE.Group>(null);
+  const shopperRef = useRef<THREE.Group>(null);
   const frontLeftWheelRef = useRef<THREE.Group>(null);
   const frontRightWheelRef = useRef<THREE.Group>(null);
+  const fpLeftArmRef = useRef<THREE.Group>(null);
+  const fpRightArmRef = useRef<THREE.Group>(null);
 
   const { mode, userPosition, userRotation, lookYawDelta, lookPitchDelta, turnBanking, perspective } = useCameraStore();
   const itemCount = useCartStore((s) => s.getItemCount());
   const totalPrice = useCartStore((s) => s.getTotalPrice());
+  const cartItems = useCartStore((s) => s.items);
+  const flyingProduct = useCartStore((s) => s.flyingProduct);
 
   const previousPos = useRef<THREE.Vector3>(new THREE.Vector3());
   const walkPhase = useRef(0);
+  const isWalkingRef = useRef(false);
 
-  // Realistic human skin and fabric color palette
-  const skinColor = '#a56a44'; // Natural warm South Asian skin tone
-  const hairColor = '#18181b'; // Natural soft black hair
-  const shirtColor = '#1e293b'; // Slate navy smart-casual jacket
-  const pantsColor = '#334155'; // Dark charcoal chinos
-  const shoeColor = '#0f172a'; // Urban sneaker
+  // Picking / reaching animation state
+  const [pickingState, setPickingState] = useState<'none' | 'reach' | 'pickup'>('none');
+  const prevItemCount = useRef(itemCount);
+
+  // Trigger reaching animation when an item is added
+  useEffect(() => {
+    if (itemCount > prevItemCount.current || flyingProduct) {
+      setPickingState('reach');
+      const t1 = setTimeout(() => {
+        setPickingState('pickup');
+      }, 500);
+      const t2 = setTimeout(() => {
+        setPickingState('none');
+      }, 1000);
+      prevItemCount.current = itemCount;
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+    prevItemCount.current = itemCount;
+  }, [itemCount, flyingProduct]);
+
+  // Load and clone rigged GLTF model
+  const gltf = useGLTF('/models/shopper.glb');
+  const clonedScene = useMemo(() => {
+    if (!gltf.scene) return null;
+    return SkeletonUtils.clone(gltf.scene);
+  }, [gltf.scene]);
+
+  const { actions, names } = useAnimations(gltf.animations, shopperRef);
+  const currentAction = useRef<string>('');
+
+  // Find head and spine bones for gaze tracking
+  const bonesMap = useMemo(() => {
+    const map = new Map<string, THREE.Bone>();
+    if (clonedScene) {
+      clonedScene.traverse((obj) => {
+        if ((obj as THREE.Bone).isBone) {
+          map.set(obj.name, obj as THREE.Bone);
+        }
+      });
+    }
+    return map;
+  }, [clonedScene]);
+
+  // Animation State Machine Cross-fades
+  useEffect(() => {
+    if (!actions || names.length === 0) return;
+
+    let targetAction = 'idle';
+    if (pickingState === 'reach' && actions['reach_shelf']) {
+      targetAction = 'reach_shelf';
+    } else if (pickingState === 'pickup' && actions['pick_up']) {
+      targetAction = 'pick_up';
+    } else if (isWalkingRef.current) {
+      targetAction = actions['push_trolley'] ? 'push_trolley' : actions['walk'] ? 'walk' : 'idle';
+    } else {
+      targetAction = actions['idle'] ? 'idle' : names[0];
+    }
+
+    if (currentAction.current !== targetAction) {
+      const prev = currentAction.current ? actions[currentAction.current] : null;
+      const next = actions[targetAction];
+
+      if (prev && prev !== next) {
+        prev.fadeOut(0.2);
+      }
+      if (next) {
+        next.reset().fadeIn(0.2).play();
+        if (targetAction === 'reach_shelf' || targetAction === 'pick_up') {
+          next.setLoop(THREE.LoopOnce, 1);
+        } else {
+          next.setLoop(THREE.LoopRepeat, Infinity);
+        }
+      }
+      currentAction.current = targetAction;
+    }
+  }, [actions, names, pickingState]);
 
   useFrame(({ clock }, delta) => {
     if (!groupRef.current) return;
@@ -48,39 +125,49 @@ export const HumanShopperWithTrolley: React.FC = () => {
     previousPos.current.copy(currentPos);
 
     const isWalking = distanceMoved > 0.005;
+    isWalkingRef.current = isWalking;
+
+    // Check if walk state needs updating in animation mixer
+    if (pickingState === 'none' && actions) {
+      const neededAction = isWalking
+        ? (actions['push_trolley'] ? 'push_trolley' : 'walk')
+        : 'idle';
+      if (currentAction.current !== neededAction && actions[neededAction]) {
+        if (currentAction.current && actions[currentAction.current]) {
+          actions[currentAction.current]!.fadeOut(0.2);
+        }
+        actions[neededAction]!.reset().fadeIn(0.2).play();
+        currentAction.current = neededAction;
+      }
+    }
 
     // Dynamic vertical pelvis bounce and idle breathing
-    const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase.current)) * 0.035 : Math.sin(t * 2.2) * 0.008;
+    const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase.current)) * 0.03 : Math.sin(t * 2.2) * 0.006;
     groupRef.current.position.set(userPosition[0], userPosition[1] - 1.6 + walkBounce, userPosition[2]);
     groupRef.current.rotation.y = userRotation;
 
-    // LIFELIKE HEAD SWIVEL (Turns right/left to track mouse gaze)
-    if (headRef.current) {
-      headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, lookYawDelta * 0.95, 0.2);
-      headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, lookPitchDelta * 0.85, 0.2);
+    // Dynamic bone rotations for lifelike head swivel & torso banking
+    const headBone = bonesMap.get('Head');
+    if (headBone) {
+      headBone.rotation.y = THREE.MathUtils.lerp(headBone.rotation.y, lookYawDelta * 0.95, 0.2);
+      headBone.rotation.x = THREE.MathUtils.lerp(headBone.rotation.x, lookPitchDelta * 0.85, 0.2);
+    }
+    const spineBone = bonesMap.get('Spine');
+    if (spineBone) {
+      spineBone.rotation.y = THREE.MathUtils.lerp(spineBone.rotation.y, lookYawDelta * 0.45, 0.15);
+      spineBone.rotation.z = THREE.MathUtils.lerp(spineBone.rotation.z, turnBanking * 0.7, 0.12);
     }
 
-    // LIFELIKE TORSO & SHOULDERS (Body follows head turning smoothly)
-    if (torsoRef.current) {
-      torsoRef.current.rotation.y = THREE.MathUtils.lerp(torsoRef.current.rotation.y, lookYawDelta * 0.55, 0.15);
-      torsoRef.current.rotation.z = THREE.MathUtils.lerp(torsoRef.current.rotation.z, turnBanking * 0.8, 0.12);
-      // Subtle idle breathing expansion
-      const breathe = isWalking ? 1 : 1 + Math.sin(t * 2.2) * 0.015;
-      torsoRef.current.scale.set(breathe, 1, breathe);
-      // Weight shift
-      torsoRef.current.position.x = isWalking ? Math.sin(walkPhase.current * 0.5) * 0.025 : Math.sin(t * 0.8) * 0.012;
-    }
-
-    // ARMS STEERING (When steering right, arms flex and push handlebar into the turn)
+    // First-person arms steering response
     const steerArmOffset = lookYawDelta * 0.08;
-    if (leftArmRef.current) {
-      leftArmRef.current.position.z = -steerArmOffset + (isWalking ? Math.sin(walkPhase.current) * 0.025 : 0);
+    if (fpLeftArmRef.current) {
+      fpLeftArmRef.current.position.z = -steerArmOffset + (isWalking ? Math.sin(walkPhase.current) * 0.015 : 0);
     }
-    if (rightArmRef.current) {
-      rightArmRef.current.position.z = steerArmOffset - (isWalking ? Math.sin(walkPhase.current) * 0.025 : 0);
+    if (fpRightArmRef.current) {
+      fpRightArmRef.current.position.z = steerArmOffset - (isWalking ? Math.sin(walkPhase.current) * 0.015 : 0);
     }
 
-    // FRONT WHEEL CASTER SWIVEL (Wheels pivot in direction of turn)
+    // Front wheel caster swivel
     if (frontLeftWheelRef.current) {
       frontLeftWheelRef.current.rotation.y = THREE.MathUtils.lerp(frontLeftWheelRef.current.rotation.y, lookYawDelta * 0.85, 0.2);
     }
@@ -90,184 +177,82 @@ export const HumanShopperWithTrolley: React.FC = () => {
 
     if (isWalking) {
       walkPhase.current += delta * 9.0;
-      const legAngle = Math.sin(walkPhase.current) * 0.44;
-
-      if (leftLegRef.current) leftLegRef.current.rotation.x = legAngle;
-      if (rightLegRef.current) rightLegRef.current.rotation.x = -legAngle;
-
-      // Wheel roll
       if (frontLeftWheelRef.current) frontLeftWheelRef.current.rotation.x += delta * 12;
       if (frontRightWheelRef.current) frontRightWheelRef.current.rotation.x += delta * 12;
-    } else {
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, 0.2);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, 0.2);
     }
   });
+
+  const skinColor = '#a56a44';
+  const shirtColor = '#1e293b';
 
   return (
     <group ref={groupRef}>
       {/* ========================================================
-          REALISTIC HUMAN SHOPPER AVATAR
+          1. RIGGED HUMANOID CHARACTER (3RD PERSON VIEW)
           ======================================================== */}
-      <group position={[0, 0, 0.38]} visible={perspective !== 'first_person'}>
-        {/* HEAD & FACIAL FEATURES */}
-        <group ref={headRef} position={[0, 1.54, 0]}>
-          {/* Natural Cranium & Face */}
-          <mesh position={[0, 0, 0]}>
-            <sphereGeometry args={[0.115, 20, 20]} />
-            <meshStandardMaterial color={skinColor} roughness={0.65} metalness={0.05} />
-          </mesh>
-          {/* Jaw / Chin structure */}
-          <mesh position={[0, -0.05, 0.04]}>
-            <boxGeometry args={[0.09, 0.08, 0.1]} />
-            <meshStandardMaterial color={skinColor} roughness={0.65} />
-          </mesh>
-
-          {/* Textured Modern Haircut */}
-          <mesh position={[0, 0.06, -0.015]}>
-            <sphereGeometry args={[0.122, 16, 16]} />
-            <meshStandardMaterial color={hairColor} roughness={0.9} />
-          </mesh>
-          {/* Hair Front Fringe */}
-          <mesh position={[0, 0.09, 0.05]}>
-            <boxGeometry args={[0.13, 0.04, 0.08]} />
-            <meshStandardMaterial color={hairColor} roughness={0.9} />
-          </mesh>
-
-          {/* Eyes (Natural whites & dark iris) */}
-          <group position={[-0.042, 0.01, 0.1]}>
-            <mesh>
-              <sphereGeometry args={[0.016, 8, 8]} />
-              <meshBasicMaterial color="#ffffff" />
-            </mesh>
-            <mesh position={[0, 0, 0.01]}>
-              <sphereGeometry args={[0.009, 8, 8]} />
-              <meshBasicMaterial color="#18181b" />
-            </mesh>
-          </group>
-          <group position={[0.042, 0.01, 0.1]}>
-            <mesh>
-              <sphereGeometry args={[0.016, 8, 8]} />
-              <meshBasicMaterial color="#ffffff" />
-            </mesh>
-            <mesh position={[0, 0, 0.01]}>
-              <sphereGeometry args={[0.009, 8, 8]} />
-              <meshBasicMaterial color="#18181b" />
-            </mesh>
-          </group>
-
-          {/* Neck */}
-          <mesh position={[0, -0.11, 0]}>
-            <cylinderGeometry args={[0.05, 0.06, 0.1, 12]} />
-            <meshStandardMaterial color={skinColor} roughness={0.7} />
-          </mesh>
+      {perspective === 'third_person' && (
+        <group ref={shopperRef} position={[0, 0, 0.38]}>
+          {clonedScene && <primitive object={clonedScene} />}
         </group>
-
-        {/* TORSO & JACKET */}
-        <group ref={torsoRef}>
-          {/* Smart Casual Collared Jacket */}
-          <mesh position={[0, 1.15, 0]}>
-            <cylinderGeometry args={[0.17, 0.2, 0.62, 16]} />
-            <meshStandardMaterial color={shirtColor} roughness={0.8} />
-          </mesh>
-          {/* Jacket Collar */}
-          <mesh position={[0, 1.42, 0.03]} rotation={[0.2, 0, 0]}>
-            <boxGeometry args={[0.18, 0.06, 0.12]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.8} />
-          </mesh>
-
-          {/* Arms Reaching to Trolley Handlebar */}
-          <group ref={leftArmRef}>
-            {/* Shoulder */}
-            <mesh position={[-0.22, 1.34, 0]}>
-              <sphereGeometry args={[0.065, 12, 12]} />
-              <meshStandardMaterial color={shirtColor} roughness={0.8} />
-            </mesh>
-            {/* Upper Arm */}
-            <mesh position={[-0.23, 1.18, -0.15]} rotation={[0.78, 0.1, 0]}>
-              <cylinderGeometry args={[0.042, 0.038, 0.38, 10]} />
-              <meshStandardMaterial color={shirtColor} roughness={0.8} />
-            </mesh>
-            {/* Forearm (Skin tone sleeve rolled up) */}
-            <mesh position={[-0.24, 1.02, -0.38]} rotation={[0.88, 0.1, 0]}>
-              <cylinderGeometry args={[0.036, 0.032, 0.36, 10]} />
-              <meshStandardMaterial color={skinColor} roughness={0.7} />
-            </mesh>
-            {/* Hand gripping left handlebar */}
-            <mesh position={[-0.24, 0.94, -0.56]}>
-              <boxGeometry args={[0.06, 0.05, 0.08]} />
-              <meshStandardMaterial color={skinColor} roughness={0.7} />
-            </mesh>
-          </group>
-
-          <group ref={rightArmRef}>
-            {/* Shoulder */}
-            <mesh position={[0.22, 1.34, 0]}>
-              <sphereGeometry args={[0.065, 12, 12]} />
-              <meshStandardMaterial color={shirtColor} roughness={0.8} />
-            </mesh>
-            {/* Upper Arm */}
-            <mesh position={[0.23, 1.18, -0.15]} rotation={[0.78, -0.1, 0]}>
-              <cylinderGeometry args={[0.042, 0.038, 0.38, 10]} />
-              <meshStandardMaterial color={shirtColor} roughness={0.8} />
-            </mesh>
-            {/* Forearm */}
-            <mesh position={[0.24, 1.02, -0.38]} rotation={[0.88, -0.1, 0]}>
-              <cylinderGeometry args={[0.036, 0.032, 0.36, 10]} />
-              <meshStandardMaterial color={skinColor} roughness={0.7} />
-            </mesh>
-            {/* Hand gripping right handlebar */}
-            <mesh position={[0.24, 0.94, -0.56]}>
-              <boxGeometry args={[0.06, 0.05, 0.08]} />
-              <meshStandardMaterial color={skinColor} roughness={0.7} />
-            </mesh>
-          </group>
-        </group>
-
-        {/* LEGS & WALKING ANATOMY */}
-        <group ref={leftLegRef} position={[-0.1, 0.8, 0]}>
-          {/* Thigh & Chino Trouser */}
-          <mesh position={[0, -0.35, 0]}>
-            <cylinderGeometry args={[0.065, 0.055, 0.72, 12]} />
-            <meshStandardMaterial color={pantsColor} roughness={0.85} />
-          </mesh>
-          {/* Realistic Urban Sneaker */}
-          <group position={[0, -0.73, 0.04]}>
-            <mesh>
-              <boxGeometry args={[0.08, 0.07, 0.18]} />
-              <meshStandardMaterial color={shoeColor} roughness={0.6} />
-            </mesh>
-            {/* White Rubber Sneaker Sole */}
-            <mesh position={[0, -0.038, 0]}>
-              <boxGeometry args={[0.086, 0.018, 0.186]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.3} />
-            </mesh>
-          </group>
-        </group>
-
-        <group ref={rightLegRef} position={[0.1, 0.8, 0]}>
-          {/* Thigh & Chino Trouser */}
-          <mesh position={[0, -0.35, 0]}>
-            <cylinderGeometry args={[0.065, 0.055, 0.72, 12]} />
-            <meshStandardMaterial color={pantsColor} roughness={0.85} />
-          </mesh>
-          {/* Realistic Urban Sneaker */}
-          <group position={[0, -0.73, 0.04]}>
-            <mesh>
-              <boxGeometry args={[0.08, 0.07, 0.18]} />
-              <meshStandardMaterial color={shoeColor} roughness={0.6} />
-            </mesh>
-            {/* White Rubber Sneaker Sole */}
-            <mesh position={[0, -0.038, 0]}>
-              <boxGeometry args={[0.086, 0.018, 0.186]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.3} />
-            </mesh>
-          </group>
-        </group>
-      </group>
+      )}
 
       {/* ========================================================
-          REALISTIC CHROME METAL WIRE SHOPPING TROLLEY
+          2. FIRST-PERSON HANDS & FOREARMS RESTING ON TROLLEY HANDLE
+          ======================================================== */}
+      {perspective === 'first_person' && (
+        <group position={[0, 0, -0.3]}>
+          {/* Left Forearm & Hand */}
+          <group ref={fpLeftArmRef} position={[-0.24, 0.94, -0.2]}>
+            {/* Forearm angled down to grip the red bar */}
+            <mesh position={[0, 0.12, 0.22]} rotation={[0.88, 0.1, 0]}>
+              <cylinderGeometry args={[0.038, 0.034, 0.36, 12]} />
+              <meshStandardMaterial color={skinColor} roughness={0.7} />
+            </mesh>
+            {/* Rolled sleeve cuff */}
+            <mesh position={[0, 0.24, 0.34]} rotation={[0.88, 0.1, 0]}>
+              <cylinderGeometry args={[0.046, 0.044, 0.1, 12]} />
+              <meshStandardMaterial color={shirtColor} roughness={0.8} />
+            </mesh>
+            {/* Left Hand gripping handle */}
+            <mesh position={[0, 0, 0.02]} rotation={[0.2, 0, 0]}>
+              <boxGeometry args={[0.065, 0.05, 0.08]} />
+              <meshStandardMaterial color={skinColor} roughness={0.7} />
+            </mesh>
+          </group>
+
+          {/* Right Forearm & Hand (with reach-to-shelf animation if picking) */}
+          <group
+            ref={fpRightArmRef}
+            position={[
+              0.24,
+              pickingState === 'reach' ? 1.25 : 0.94,
+              pickingState === 'reach' ? -0.55 : -0.2
+            ]}
+          >
+            <mesh
+              position={[0, 0.12, 0.22]}
+              rotation={[pickingState === 'reach' ? 0.3 : 0.88, -0.1, 0]}
+            >
+              <cylinderGeometry args={[0.038, 0.034, 0.36, 12]} />
+              <meshStandardMaterial color={skinColor} roughness={0.7} />
+            </mesh>
+            <mesh
+              position={[0, 0.24, 0.34]}
+              rotation={[pickingState === 'reach' ? 0.3 : 0.88, -0.1, 0]}
+            >
+              <cylinderGeometry args={[0.046, 0.044, 0.1, 12]} />
+              <meshStandardMaterial color={shirtColor} roughness={0.8} />
+            </mesh>
+            <mesh position={[0, 0, 0.02]} rotation={[0.2, 0, 0]}>
+              <boxGeometry args={[0.065, 0.05, 0.08]} />
+              <meshStandardMaterial color={skinColor} roughness={0.7} />
+            </mesh>
+          </group>
+        </group>
+      )}
+
+      {/* ========================================================
+          3. REALISTIC CHROME METAL WIRE SHOPPING TROLLEY
           ======================================================== */}
       <group position={[0, 0, -0.3]}>
         {/* Chrome Wire Basket Base & Walls */}
@@ -285,6 +270,43 @@ export const HumanShopperWithTrolley: React.FC = () => {
           <boxGeometry args={[0.58, 0.02, 0.78]} />
           <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.2} />
         </mesh>
+
+        {/* ========================================================
+            ITEMS VISIBLY STACKED INSIDE TROLLEY BASKET
+            ======================================================== */}
+        <group position={[0, 0.42, -0.45]}>
+          {cartItems.map((cartItem, idx) => {
+            const product = productsMap[cartItem.productId];
+            if (!product) return null;
+
+            // Stack items in a neat grid (2 across, 3 deep, multiple layers)
+            const col = idx % 2; // 0 or 1
+            const row = Math.floor((idx % 6) / 2); // 0, 1, 2
+            const layer = Math.floor(idx / 6); // 0, 1, ...
+
+            const x = -0.14 + col * 0.28;
+            const z = -0.24 + row * 0.24;
+            const y = 0.08 + layer * 0.14;
+
+            const isBottle = product.category.includes('Oils') || product.category.includes('Beverages') || product.name.includes('Oil');
+
+            return (
+              <group key={`trolley-item-${cartItem.productId}-${idx}`} position={[x, y, z]}>
+                {isBottle ? (
+                  <mesh rotation={[0, (idx * 0.4) % Math.PI, 0]}>
+                    <cylinderGeometry args={[0.06, 0.06, 0.16, 12]} />
+                    <meshStandardMaterial color={product.imageColor || '#f59e0b'} roughness={0.3} metalness={0.2} />
+                  </mesh>
+                ) : (
+                  <mesh rotation={[0, (idx * 0.5) % Math.PI, 0]}>
+                    <boxGeometry args={[0.18, 0.14, 0.16]} />
+                    <meshStandardMaterial color={product.imageColor || '#b45309'} roughness={0.4} />
+                  </mesh>
+                )}
+              </group>
+            );
+          })}
+        </group>
 
         {/* Polished Chrome Tubular Chassis Frame */}
         <mesh position={[-0.28, 0.28, -0.42]}>
@@ -308,12 +330,10 @@ export const HumanShopperWithTrolley: React.FC = () => {
 
         {/* Realistic Digital Smart Cart Tablet / Scanner mounted on handlebar */}
         <group position={[0, 1.02, -0.22]} rotation={[-0.45, 0, 0]}>
-          {/* Tablet Case */}
           <mesh>
             <boxGeometry args={[0.28, 0.18, 0.02]} />
             <meshStandardMaterial color="#0f172a" roughness={0.4} />
           </mesh>
-          {/* Glowing Smart Screen */}
           <mesh position={[0, 0, 0.012]}>
             <planeGeometry args={[0.26, 0.16]} />
             <meshStandardMaterial color="#0284c7" emissive="#0284c7" emissiveIntensity={0.6} />

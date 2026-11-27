@@ -47,7 +47,7 @@ export const useCameraStore = create<CameraState>((set) => ({
   lookPitchDelta: 0,
   turnBanking: 0,
   mouseFollowEnabled: true, // Default to intuitive mouse pointer following
-  perspective: 'third_person',
+  perspective: 'first_person', // Default to 1st Person view with hands on trolley handle
 
   setMode: (mode) => set({ mode }),
   setUserPosition: (userPosition) => set({ userPosition }),
