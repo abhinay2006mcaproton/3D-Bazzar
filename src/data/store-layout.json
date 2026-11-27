@@ -1,0 +1,249 @@
+{
+  "dimensions": { "width": 36, "depth": 26, "height": 5.5 },
+  "entrance": [0, 1.6, 11.5],
+  "billingCounter": [-11, 0, 10.5],
+  "aisles": [
+    {
+      "id": "aisle_1",
+      "name": "Fruits & Vegetables",
+      "hindiName": "फल और सब्ज़ियाँ",
+      "signPosition": [-11, 3.8, 0],
+      "color": "#16a34a",
+      "category": "Fruits & Vegetables"
+    },
+    {
+      "id": "aisle_2",
+      "name": "Daily Staples & Grains",
+      "hindiName": "दाल, चावल व आटा",
+      "signPosition": [-5.5, 3.8, 0],
+      "color": "#ca8a04",
+      "category": "Staples"
+    },
+    {
+      "id": "aisle_3",
+      "name": "Oils, Ghee & Masalas",
+      "hindiName": "तेल, घी और मसाले",
+      "signPosition": [0, 3.8, 0],
+      "color": "#ea580c",
+      "category": "Oils & Masalas"
+    },
+    {
+      "id": "aisle_4",
+      "name": "Snacks & Biscuits",
+      "hindiName": "नमकीन और बिस्कुट",
+      "signPosition": [5.5, 3.8, 0],
+      "color": "#e11d48",
+      "category": "Snacks & Biscuits"
+    },
+    {
+      "id": "aisle_5",
+      "name": "Beverages & Chai",
+      "hindiName": "चाय, कॉफ़ी व ड्रिंक्स",
+      "signPosition": [11, 3.8, 0],
+      "color": "#0284c7",
+      "category": "Beverages"
+    },
+    {
+      "id": "aisle_6",
+      "name": "Dairy & Chiller",
+      "hindiName": "दूध, पनीर व फ्रोजन",
+      "signPosition": [-10, 3.8, -8.2],
+      "color": "#2563eb",
+      "category": "Dairy & Frozen"
+    },
+    {
+      "id": "aisle_7",
+      "name": "Personal Care & Hygiene",
+      "hindiName": "साबुन, शैम्पू व देखभाल",
+      "signPosition": [-5.5, 3.8, -8.2],
+      "color": "#0891b2",
+      "category": "Personal Care"
+    },
+    {
+      "id": "aisle_8",
+      "name": "Household & Cleaning",
+      "hindiName": "सफ़ाई और डिटर्जेंट",
+      "signPosition": [5.5, 3.8, -8.2],
+      "color": "#7c3aed",
+      "category": "Household & Cleaning"
+    },
+    {
+      "id": "aisle_9",
+      "name": "Chocolates & Instant Food",
+      "hindiName": "चॉकलेट और नूडल्स",
+      "signPosition": [10.5, 3.8, -8.2],
+      "color": "#db2777",
+      "category": "Snacks & Biscuits"
+    }
+  ],
+  "racks": [
+    {
+      "id": "rack_fv_1",
+      "aisleId": "aisle_1",
+      "position": [-11, 0, 3.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_28", "prod_29", "prod_53", "prod_28"] },
+        { "level": 2, "productIds": ["prod_30", "prod_31", "prod_54", "prod_30"] },
+        { "level": 3, "productIds": ["prod_32", "prod_54", "prod_28", "prod_32"] },
+        { "level": 4, "productIds": ["prod_53", "prod_29", "prod_30", "prod_31"] }
+      ]
+    },
+    {
+      "id": "rack_fv_2",
+      "aisleId": "aisle_1",
+      "position": [-11, 0, -3.8],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_28", "prod_30", "prod_32", "prod_53"] },
+        { "level": 2, "productIds": ["prod_29", "prod_31", "prod_54", "prod_28"] },
+        { "level": 3, "productIds": ["prod_53", "prod_28", "prod_30", "prod_32"] },
+        { "level": 4, "productIds": ["prod_31", "prod_54", "prod_29", "prod_53"] }
+      ]
+    },
+    {
+      "id": "rack_staples_1",
+      "aisleId": "aisle_2",
+      "position": [-5.5, 0, 3.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_1", "prod_4", "prod_1", "prod_4"] },
+        { "level": 2, "productIds": ["prod_3", "prod_34", "prod_49", "prod_3"] },
+        { "level": 3, "productIds": ["prod_14", "prod_15", "prod_51", "prod_14"] },
+        { "level": 4, "productIds": ["prod_1", "prod_3", "prod_4", "prod_34"] }
+      ]
+    },
+    {
+      "id": "rack_staples_2",
+      "aisleId": "aisle_2",
+      "position": [-5.5, 0, -3.8],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_49", "prod_51", "prod_1", "prod_4"] },
+        { "level": 2, "productIds": ["prod_55", "prod_1", "prod_3", "prod_15"] },
+        { "level": 3, "productIds": ["prod_3", "prod_4", "prod_34", "prod_14"] },
+        { "level": 4, "productIds": ["prod_14", "prod_15", "prod_49", "prod_51"] }
+      ]
+    },
+    {
+      "id": "rack_oil_1",
+      "aisleId": "aisle_3",
+      "position": [0, 0, 3.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_2", "prod_13", "prod_36", "prod_55"] },
+        { "level": 2, "productIds": ["prod_36", "prod_55", "prod_2", "prod_13"] },
+        { "level": 3, "productIds": ["prod_11", "prod_12", "prod_33", "prod_11"] },
+        { "level": 4, "productIds": ["prod_2", "prod_36", "prod_12", "prod_33"] }
+      ]
+    },
+    {
+      "id": "rack_oil_2",
+      "aisleId": "aisle_3",
+      "position": [0, 0, -3.8],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_2", "prod_36", "prod_55", "prod_13"] },
+        { "level": 2, "productIds": ["prod_11", "prod_12", "prod_33", "prod_2"] },
+        { "level": 3, "productIds": ["prod_33", "prod_13", "prod_36", "prod_11"] },
+        { "level": 4, "productIds": ["prod_55", "prod_2", "prod_12", "prod_36"] }
+      ]
+    },
+    {
+      "id": "rack_snacks_1",
+      "aisleId": "aisle_4",
+      "position": [5.5, 0, 3.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_7", "prod_8", "prod_56", "prod_7"] },
+        { "level": 2, "productIds": ["prod_9", "prod_10", "prod_47", "prod_9"] },
+        { "level": 3, "productIds": ["prod_35", "prod_38", "prod_58", "prod_35"] },
+        { "level": 4, "productIds": ["prod_42", "prod_43", "prod_10", "prod_8"] }
+      ]
+    },
+    {
+      "id": "rack_snacks_2",
+      "aisleId": "aisle_4",
+      "position": [5.5, 0, -3.8],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_42", "prod_43", "prod_7", "prod_8"] },
+        { "level": 2, "productIds": ["prod_47", "prod_56", "prod_9", "prod_10"] },
+        { "level": 3, "productIds": ["prod_58", "prod_10", "prod_35", "prod_38"] },
+        { "level": 4, "productIds": ["prod_7", "prod_56", "prod_42", "prod_43"] }
+      ]
+    },
+    {
+      "id": "rack_bev_1",
+      "aisleId": "aisle_5",
+      "position": [11, 0, 3.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_5", "prod_6", "prod_37", "prod_5"] },
+        { "level": 2, "productIds": ["prod_37", "prod_41", "prod_50", "prod_6"] },
+        { "level": 3, "productIds": ["prod_50", "prod_57", "prod_41", "prod_37"] },
+        { "level": 4, "productIds": ["prod_5", "prod_6", "prod_57", "prod_50"] }
+      ]
+    },
+    {
+      "id": "rack_bev_2",
+      "aisleId": "aisle_5",
+      "position": [11, 0, -3.8],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_5", "prod_37", "prod_6", "prod_41"] },
+        { "level": 2, "productIds": ["prod_6", "prod_57", "prod_50", "prod_5"] },
+        { "level": 3, "productIds": ["prod_41", "prod_50", "prod_37", "prod_57"] },
+        { "level": 4, "productIds": ["prod_37", "prod_5", "prod_6", "prod_50"] }
+      ]
+    },
+    {
+      "id": "rack_dairy_1",
+      "aisleId": "aisle_6",
+      "position": [-10, 0, -8.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_16", "prod_17", "prod_18", "prod_16"] },
+        { "level": 2, "productIds": ["prod_18", "prod_19", "prod_45", "prod_17"] },
+        { "level": 3, "productIds": ["prod_45", "prod_46", "prod_19", "prod_18"] },
+        { "level": 4, "productIds": ["prod_16", "prod_17", "prod_45", "prod_46"] }
+      ]
+    },
+    {
+      "id": "rack_personal_1",
+      "aisleId": "aisle_7",
+      "position": [-5.5, 0, -8.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_24", "prod_25", "prod_26", "prod_24"] },
+        { "level": 2, "productIds": ["prod_26", "prod_27", "prod_40", "prod_25"] },
+        { "level": 3, "productIds": ["prod_40", "prod_44", "prod_59", "prod_27"] },
+        { "level": 4, "productIds": ["prod_24", "prod_25", "prod_44", "prod_59"] }
+      ]
+    },
+    {
+      "id": "rack_house_1",
+      "aisleId": "aisle_8",
+      "position": [5.5, 0, -8.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_20", "prod_21", "prod_52", "prod_20"] },
+        { "level": 2, "productIds": ["prod_22", "prod_23", "prod_60", "prod_21"] },
+        { "level": 3, "productIds": ["prod_39", "prod_48", "prod_52", "prod_22"] },
+        { "level": 4, "productIds": ["prod_60", "prod_20", "prod_23", "prod_39"] }
+      ]
+    },
+    {
+      "id": "rack_snacks_3",
+      "aisleId": "aisle_9",
+      "position": [10.5, 0, -8.2],
+      "rotation": 0,
+      "shelves": [
+        { "level": 1, "productIds": ["prod_10", "prod_56", "prod_42", "prod_10"] },
+        { "level": 2, "productIds": ["prod_43", "prod_58", "prod_47", "prod_56"] },
+        { "level": 3, "productIds": ["prod_7", "prod_8", "prod_35", "prod_43"] },
+        { "level": 4, "productIds": ["prod_10", "prod_42", "prod_56", "prod_58"] }
+      ]
+    }
+  ]
+}
