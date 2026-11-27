@@ -14,6 +14,7 @@ interface CheckoutModalProps {
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose }) => {
   const [step, setStep] = useState<'details' | 'success'>('details');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cod'>('upi');
+  const [orderId] = useState(() => Math.floor(100000 + Math.random() * 900000));
 
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -183,7 +184,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose })
             <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-400 max-w-xs mx-auto">
               <span>Order ID: </span>
               <span className="font-mono text-emerald-400 font-bold">
-                BM-2026-{Math.floor(100000 + Math.random() * 900000)}
+                BM-2026-{orderId}
               </span>
             </div>
             <button

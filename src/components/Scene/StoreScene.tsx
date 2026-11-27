@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
 import layoutDataRaw from '../../data/store-layout.json';
 import type { StoreLayout } from '../../types/store';
 import { FloorAndWalls } from './FloorAndWalls';
@@ -151,9 +152,18 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
       onDoubleClick={handleDoubleClick}
       onContextMenu={(e: any) => e.nativeEvent?.preventDefault?.()}
     >
-      {/* Photorealistic Commercial Retail Lighting */}
+      {/* Photorealistic Commercial Retail Lighting & Environment */}
+      <Environment resolution={256}>
+        <group rotation={[-Math.PI / 4, -0.2, 0]}>
+          <Lightformer form="rect" intensity={1.5} color="#ffffff" scale={[10, 5, 1]} position={[0, 8, -5]} />
+          <Lightformer form="rect" intensity={1.0} color="#f8fafc" scale={[10, 5, 1]} position={[0, 8, 5]} />
+          <Lightformer form="circle" intensity={1.2} color="#fef3c7" scale={4} position={[-8, 6, 0]} />
+          <Lightformer form="circle" intensity={1.2} color="#e0f2fe" scale={4} position={[8, 6, 0]} />
+        </group>
+      </Environment>
+
       <ambientLight
-        intensity={currentTheme === 'festive' ? 0.85 : currentTheme === 'night' ? 0.35 : 0.72}
+        intensity={currentTheme === 'festive' ? 0.65 : currentTheme === 'night' ? 0.3 : 0.5}
         color={currentTheme === 'festive' ? '#fed7aa' : currentTheme === 'night' ? '#bfdbfe' : '#f8fafc'}
       />
       <directionalLight

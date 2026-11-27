@@ -10,41 +10,58 @@ export function getProductTexture(product: Product): THREE.CanvasTexture {
     return textureCache.get(product.id)!;
   }
 
+  // 512x648 matches the 300x380 SVG aspect ratio (~0.79)
   const canvas = document.createElement('canvas');
   canvas.width = 512;
-  canvas.height = 512;
+  canvas.height = 648;
   const ctx = canvas.getContext('2d')!;
 
   // 1. Initial High-Quality Packaging Background (avoiding any black frame flash)
-  const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-  bgGrad.addColorStop(0, product.imageColor || '#1e293b');
-  bgGrad.addColorStop(0.6, '#0f172a');
-  bgGrad.addColorStop(1, '#020617');
+  const brandBg = product.imageColor || '#1e3a8a';
+  const bgGrad = ctx.createLinearGradient(0, 0, 512, 648);
+  bgGrad.addColorStop(0, brandBg);
+  bgGrad.addColorStop(0.5, '#1e293b');
+  bgGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 512, 648);
 
   // Top brand band
   ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-  ctx.fillRect(20, 20, 472, 80);
+  ctx.fillRect(20, 24, 472, 88);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 36px sans-serif';
+  ctx.font = '900 38px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(product.brand.toUpperCase(), 256, 72);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(product.brand.toUpperCase(), 256, 68);
+
+  // Center product name placeholder
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText(product.name.slice(0, 22), 256, 320);
+
+  // Price tag placeholder
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '900 36px sans-serif';
+  ctx.fillText(`₹${product.price}`, 256, 420);
 
   // Three.js Canvas Texture
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
   texture.needsUpdate = true;
 
   // 2. Load the Crisp Realistic Photorealistic SVG Artwork onto the Canvas Texture
   const imgUri = getProductImageUrl(product);
   const img = new Image();
   img.crossOrigin = 'anonymous';
+
   img.onload = () => {
-    ctx.clearRect(0, 0, 512, 512);
+    ctx.clearRect(0, 0, 512, 648);
     // Draw the full realistic packaging artwork
-    ctx.drawImage(img, 0, 0, 512, 512);
+    ctx.drawImage(img, 0, 0, 512, 648);
 
     // Apply photorealistic plastic/foil shrink-wrap specular highlights
     const sheenGrad = ctx.createLinearGradient(0, 0, 512, 0);
@@ -53,15 +70,24 @@ export function getProductTexture(product: Product): THREE.CanvasTexture {
     sheenGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.03)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheenGrad;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 512, 648);
 
     // Subtle packaging outer border
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, 504, 504);
+    ctx.strokeRect(4, 4, 504, 640);
 
     texture.needsUpdate = true;
   };
+
+  img.onerror = () => {
+    // Keep the colored placeholder with a distinct outline so it still looks like branded packaging
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 500, 636);
+    texture.needsUpdate = true;
+  };
+
   img.src = imgUri;
 
   textureCache.set(product.id, texture);

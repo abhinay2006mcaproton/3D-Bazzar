@@ -45,11 +45,11 @@ export const RackComponent: React.FC<RackComponentProps> = ({
       {/* Heavy-Duty Retail Powder-Coated Metal Frame Uprights (Off-white / Slate) */}
       <mesh position={[-1.6, 1.45, 0]}>
         <boxGeometry args={[0.07, 2.9, 0.9]} />
-        <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.25} roughness={0.3} />
       </mesh>
       <mesh position={[1.6, 1.45, 0]}>
         <boxGeometry args={[0.07, 2.9, 0.9]} />
-        <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.25} roughness={0.3} />
       </mesh>
 
       {/* Central Double-Sided Slotted Pegboard Divider */}
@@ -112,7 +112,7 @@ export const RackComponent: React.FC<RackComponentProps> = ({
             {/* FRONT SHELF (+Z) */}
             <mesh position={[0, shelfY, 0.24]}>
               <boxGeometry args={[3.15, 0.03, 0.44]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.4} roughness={0.4} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.15} roughness={0.4} />
             </mesh>
             {/* Realistic Electronic Shelf Label (ESL) Strip */}
             <mesh position={[0, shelfY - 0.015, 0.46]}>
@@ -140,7 +140,7 @@ export const RackComponent: React.FC<RackComponentProps> = ({
             {/* BACK SHELF (-Z) */}
             <mesh position={[0, shelfY, -0.24]}>
               <boxGeometry args={[3.15, 0.03, 0.44]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.4} roughness={0.4} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.15} roughness={0.4} />
             </mesh>
             {/* Back Electronic Shelf Label Strip */}
             <mesh position={[0, shelfY - 0.015, -0.46]}>

@@ -1,45 +1,54 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
 import { MALL_FLOORS } from '../../data/floors';
 
+// Commercial polished supermarket porcelain terrazzo tile texture
+function createFloorTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  // Polished light off-white porcelain base
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle natural terrazzo aggregate specks (deterministic PRNG)
+  let seed = 42;
+  for (let i = 0; i < 400; i++) {
+    seed = (seed * 9301 + 49297) % 233280;
+    const x = (seed / 233280) * 512;
+    seed = (seed * 9301 + 49297) % 233280;
+    const y = (seed / 233280) * 512;
+    seed = (seed * 9301 + 49297) % 233280;
+    const r = (seed / 233280) * 1.5 + 0.5;
+    seed = (seed * 9301 + 49297) % 233280;
+    ctx.fillStyle = (seed / 233280) > 0.5 ? '#cbd5e1' : '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Commercial grout lines
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, 256, 256);
+  ctx.strokeRect(256, 0, 256, 256);
+  ctx.strokeRect(0, 256, 256, 256);
+  ctx.strokeRect(256, 256, 256, 256);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(15, 11);
+  return texture;
+}
+
+const staticFloorTexture = createFloorTexture();
+
 export const FloorAndWalls: React.FC = () => {
-  // Commercial polished supermarket porcelain terrazzo tile texture
-  const floorTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d')!;
-
-    // Polished light off-white porcelain base
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Subtle natural terrazzo aggregate specks
-    for (let i = 0; i < 400; i++) {
-      const x = Math.random() * 512;
-      const y = Math.random() * 512;
-      const r = Math.random() * 1.5 + 0.5;
-      ctx.fillStyle = Math.random() > 0.5 ? '#cbd5e1' : '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Commercial grout lines
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, 256, 256);
-    ctx.strokeRect(256, 0, 256, 256);
-    ctx.strokeRect(0, 256, 256, 256);
-    ctx.strokeRect(256, 256, 256, 256);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(15, 11);
-    return texture;
-  }, []);
+  const floorTexture = staticFloorTexture;
 
   return (
     <group>
