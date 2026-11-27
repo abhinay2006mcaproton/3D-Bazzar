@@ -1,16 +1,25 @@
-import React, { useRef } from 'react';
+import React, { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { useGLTF, useAnimations, Text } from '@react-three/drei';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+// Preload the diverse NPC shopper GLB models
+useGLTF.preload('/models/shopper_f1.glb');
+useGLTF.preload('/models/shopper_f2.glb');
+useGLTF.preload('/models/shopper_m1.glb');
+useGLTF.preload('/models/shopper_m2.glb');
+useGLTF.preload('/models/shopper.glb');
 
 interface ShopperDef {
   id: string;
   name: string;
   actionText: string;
   itemPicked: string;
-  basePos: [number, number, number]; // [X, Y, Z]
-  walkVector: [number, number];       // [deltaX, deltaZ]
-  faceAngle: number;                  // angle towards shelf
+  modelFile: string;
+  basePos: [number, number, number];
+  walkVector: [number, number];
+  faceAngle: number;
   shirtColor: string;
   pantsColor: string;
   skinColor: string;
@@ -27,6 +36,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Priya',
     actionText: 'Inspecting Fresh Produce',
     itemPicked: 'Shimla Apples',
+    modelFile: 'shopper_f1.glb',
     basePos: [-11.0, 0, 1.8],
     walkVector: [0, 2.8],
     faceAngle: Math.PI / 2,
@@ -42,6 +52,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Mrs. Sharma',
     actionText: 'Buying Daily Staples',
     itemPicked: 'Tata Sampann Dal',
+    modelFile: 'shopper_f2.glb',
     basePos: [-5.5, 0, 1.2],
     walkVector: [0, 3.2],
     faceAngle: -Math.PI / 2,
@@ -57,10 +68,11 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Ananya',
     actionText: 'Checking Cooking Oils',
     itemPicked: 'Fortune Sunflower Oil',
+    modelFile: 'shopper_f1.glb',
     basePos: [0.0, 0, 1.5],
     walkVector: [0, 2.6],
     faceAngle: Math.PI / 2,
-    shirtColor: '#0284c7', // Blue Denim Shirt
+    shirtColor: '#0284c7', // Blue Denim
     pantsColor: '#1e293b',
     skinColor: '#b27852',
     hasBasket: true,
@@ -72,6 +84,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Rahul',
     actionText: 'Picking Chai Snacks',
     itemPicked: 'Britannia Good Day',
+    modelFile: 'shopper_m1.glb',
     basePos: [5.5, 0, 1.0],
     walkVector: [0, 3.0],
     faceAngle: -Math.PI / 2,
@@ -87,6 +100,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Vikram',
     actionText: 'Choosing Masala Tea',
     itemPicked: 'Tata Tea Gold',
+    modelFile: 'shopper_m2.glb',
     basePos: [11.0, 0, 1.5],
     walkVector: [0, 2.5],
     faceAngle: Math.PI / 2,
@@ -102,6 +116,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Sunita',
     actionText: 'Chilled Dairy Section',
     itemPicked: 'Amul Butter',
+    modelFile: 'shopper_f2.glb',
     basePos: [-8.5, 0, -6.8],
     walkVector: [3.2, 0],
     faceAngle: 0,
@@ -117,10 +132,11 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Arjun',
     actionText: 'Laundry & Household Care',
     itemPicked: 'Surf Excel Matic',
+    modelFile: 'shopper_m1.glb',
     basePos: [5.5, 0, -6.5],
     walkVector: [0, 2.4],
     faceAngle: -Math.PI / 2,
-    shirtColor: '#475569', // Slate Grey Jacket
+    shirtColor: '#475569', // Slate Grey
     pantsColor: '#1e293b',
     skinColor: '#8f5635',
     hasTrolley: true,
@@ -133,6 +149,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Kavita',
     actionText: 'Admiring Silk Sarees',
     itemPicked: 'Kanjivaram Saree',
+    modelFile: 'shopper_f1.glb',
     basePos: [-8.0, 6, 4.2],
     walkVector: [3.0, 0],
     faceAngle: Math.PI,
@@ -148,6 +165,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Rohan',
     actionText: 'Trying Formal Shirts',
     itemPicked: 'Slim Fit Cotton Shirt',
+    modelFile: 'shopper_m1.glb',
     basePos: [8.0, 6, 4.2],
     walkVector: [-2.8, 0],
     faceAngle: Math.PI,
@@ -163,6 +181,7 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     name: 'Deepak',
     actionText: 'Testing 5G Smartphone',
     itemPicked: 'AMOLED Display Phone',
+    modelFile: 'shopper_m2.glb',
     basePos: [0, 18, 4.2],
     walkVector: [2.5, 0],
     faceAngle: 0,
@@ -175,32 +194,55 @@ const CROWD_SHOPPERS: ShopperDef[] = [
   }
 ];
 
-// Single Autonomous AI Shopper Component
+// Single Autonomous AI Shopper Component using Rigged GLTF Body
 const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
   const rootRef = useRef<THREE.Group>(null);
-  const headRef = useRef<THREE.Group>(null);
-  const torsoRef = useRef<THREE.Group>(null);
-  const rightArmRef = useRef<THREE.Group>(null);
-  const leftLegRef = useRef<THREE.Group>(null);
-  const rightLegRef = useRef<THREE.Group>(null);
+  const characterRef = useRef<THREE.Group>(null);
   const pickedItemRef = useRef<THREE.Mesh>(null);
-  const statusBadgeRef = useRef<THREE.Group>(null);
+  const currentAction = useRef<string>('');
 
+  const gltf = useGLTF(`/models/${def.modelFile}`);
+
+  const defShirtColor = def.shirtColor;
+  const defPantsColor = def.pantsColor;
+  const defSkinColor = def.skinColor;
+
+  // Clone character scene and customize colors
+  const clonedScene = useMemo(() => {
+    if (!gltf.scene) return null;
+    const clone = SkeletonUtils.clone(gltf.scene);
+
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.material) {
+          const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+          if (mat.name === 'ShirtMaterial') {
+            mat.color.set(defShirtColor);
+          } else if (mat.name === 'PantsMaterial') {
+            mat.color.set(defPantsColor);
+          } else if (mat.name === 'SkinMaterial') {
+            mat.color.set(defSkinColor);
+          }
+          mesh.material = mat;
+        }
+      }
+    });
+    return clone;
+  }, [gltf.scene, defShirtColor, defPantsColor, defSkinColor]);
+
+  const { actions } = useAnimations(gltf.animations, characterRef);
+
+  // Behavior cycle in frame update
   useFrame(({ clock }) => {
     if (!rootRef.current) return;
     const t = (clock.elapsedTime + def.phaseOffset) % def.cycleDuration;
     const progress = t / def.cycleDuration;
 
-    // 4-Phase AI Shopper Behavior Cycle:
-    // Phase 1: 0.00 to 0.40 -> Walking down aisle (trolley / basket moving)
-    // Phase 2: 0.40 to 0.55 -> Stop at rack & look at shelves
-    // Phase 3: 0.55 to 0.78 -> Reach hand out, grab product, pull into cart!
-    // Phase 4: 0.78 to 1.00 -> Look into cart with satisfaction, turn and walk back
-
     let posX = def.basePos[0];
     let posZ = def.basePos[2];
     let rotY = 0;
-    let isWalking = false;
+    let targetAnim = 'idle';
 
     if (progress < 0.4) {
       // Phase 1: Walking Forward down aisle
@@ -208,7 +250,8 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
       posX = def.basePos[0] + def.walkVector[0] * walkP;
       posZ = def.basePos[2] + def.walkVector[1] * walkP;
       rotY = Math.atan2(def.walkVector[0], def.walkVector[1]);
-      isWalking = true;
+      targetAnim = def.hasTrolley ? 'push_trolley' : 'walk';
+      if (pickedItemRef.current) pickedItemRef.current.visible = false;
     } else if (progress < 0.55) {
       // Phase 2: Turn to face shelf & inspect items
       const turnP = (progress - 0.4) / 0.15;
@@ -216,87 +259,62 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
       rotY = THREE.MathUtils.lerp(startRot, def.faceAngle, turnP);
       posX = def.basePos[0] + def.walkVector[0];
       posZ = def.basePos[2] + def.walkVector[1];
-
-      // Head scanning shelves vertically
-      if (headRef.current) {
-        headRef.current.rotation.x = Math.sin(turnP * Math.PI * 2) * 0.25;
-        headRef.current.rotation.y = Math.sin(turnP * Math.PI) * 0.15;
-      }
+      targetAnim = 'idle';
+      if (pickedItemRef.current) pickedItemRef.current.visible = false;
     } else if (progress < 0.78) {
-      // Phase 3: REACH ARM OUT & PICK PRODUCT FROM SHELF!
+      // Phase 3: Reach hand out, grab product, pull into cart
       posX = def.basePos[0] + def.walkVector[0];
       posZ = def.basePos[2] + def.walkVector[1];
       rotY = def.faceAngle;
+      targetAnim = 'reach_shelf';
 
-      const pickP = (progress - 0.55) / 0.23; // 0.0 to 1.0
-      // Reach forward curve: sin(pickP * PI) reaches peak at middle
-      const reach = Math.sin(pickP * Math.PI);
-
-      if (rightArmRef.current) {
-        // Arm extends outward towards shelf
-        rightArmRef.current.rotation.x = -reach * 1.35;
-        rightArmRef.current.rotation.z = -reach * 0.25;
-        rightArmRef.current.position.z = reach * 0.25;
-      }
-
+      const pickP = (progress - 0.55) / 0.23;
       if (pickedItemRef.current) {
-        // Item is visible when hand touches shelf and carries it back
         pickedItemRef.current.visible = pickP > 0.35 && pickP < 0.95;
-        pickedItemRef.current.position.set(0.24, 0.95 - reach * 0.3, 0.2 + reach * 0.35);
-      }
-
-      // Torso leans slightly towards shelf
-      if (torsoRef.current) {
-        torsoRef.current.rotation.x = reach * 0.12;
+        const reach = Math.sin(pickP * Math.PI);
+        pickedItemRef.current.position.set(0.24, 1.25 - reach * 0.2, 0.3 + reach * 0.35);
       }
     } else {
-      // Phase 4: Put item in trolley/basket and turn back
+      // Phase 4: Walk back down aisle
       const returnP = (progress - 0.78) / 0.22;
       const targetRot = Math.atan2(-def.walkVector[0], -def.walkVector[1]);
       rotY = THREE.MathUtils.lerp(def.faceAngle, targetRot, returnP);
       posX = def.basePos[0] + def.walkVector[0] * (1 - returnP);
       posZ = def.basePos[2] + def.walkVector[1] * (1 - returnP);
-      isWalking = true;
-
-      if (rightArmRef.current) {
-        rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, 0.6, 0.15);
-      }
+      targetAnim = def.hasTrolley ? 'push_trolley' : 'walk';
       if (pickedItemRef.current) pickedItemRef.current.visible = false;
     }
 
-    // Apply root transform
-    const walkBob = isWalking ? Math.abs(Math.sin(clock.elapsedTime * 8)) * 0.03 : Math.sin(clock.elapsedTime * 2) * 0.008;
-    rootRef.current.position.set(posX, def.basePos[1] + walkBob, posZ);
-    rootRef.current.rotation.y = rotY;
-
-    // Leg walk strides
-    if (leftLegRef.current && rightLegRef.current) {
-      if (isWalking) {
-        const legAngle = Math.sin(clock.elapsedTime * 8) * 0.42;
-        leftLegRef.current.rotation.x = legAngle;
-        rightLegRef.current.rotation.x = -legAngle;
-      } else {
-        leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, 0.2);
-        rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, 0.2);
+    // Play action smoothly
+    if (actions && currentAction.current !== targetAnim) {
+      const prev = currentAction.current ? actions[currentAction.current] : null;
+      const next = actions[targetAnim] || actions['walk'] || actions['idle'];
+      if (prev && prev !== next) prev.fadeOut(0.25);
+      if (next) {
+        next.reset().fadeIn(0.25).play();
+        if (targetAnim === 'reach_shelf') {
+          next.setLoop(THREE.LoopOnce, 1);
+        } else {
+          next.setLoop(THREE.LoopRepeat, Infinity);
+        }
       }
+      currentAction.current = targetAnim;
     }
 
-    // Status bubble visibility / text
-    if (statusBadgeRef.current) {
-      statusBadgeRef.current.visible = true;
-    }
+    rootRef.current.position.set(posX, def.basePos[1], posZ);
+    rootRef.current.rotation.y = rotY;
   });
 
   return (
     <group ref={rootRef} position={def.basePos}>
-      {/* 3D Floating Name & Current Action Pill Tag */}
-      <group ref={statusBadgeRef} position={[0, 1.95, 0]}>
+      {/* 3D Floating Name & Action Tag above head */}
+      <group position={[0, 2.05, 0]}>
         <mesh position={[0, 0, 0]}>
-          <planeGeometry args={[1.5, 0.28]} />
+          <planeGeometry args={[1.6, 0.32]} />
           <meshBasicMaterial color="#0f172a" transparent opacity={0.85} />
         </mesh>
         <Text
-          position={[0, 0.04, 0.01]}
+          position={[0, 0.05, 0.01]}
           fontSize={0.11}
           color="#38bdf8"
           anchorX="center"
@@ -316,144 +334,53 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
         </Text>
       </group>
 
-      {/* ========================================================
-          SHOPPER AVATAR BODY
-          ======================================================== */}
-      {/* HEAD */}
-      <group ref={headRef} position={[0, 1.52, 0]}>
-        {/* Face & Head */}
-        <mesh>
-          <sphereGeometry args={[0.11, 14, 14]} />
-          <meshStandardMaterial color={def.skinColor} roughness={0.7} />
-        </mesh>
-        {/* Hair */}
-        <mesh position={[0, 0.05, -0.015]}>
-          <sphereGeometry args={[0.118, 12, 12]} />
-          <meshStandardMaterial color="#18181b" roughness={0.9} />
-        </mesh>
-        {/* Eyes */}
-        <mesh position={[-0.038, 0.01, 0.095]}>
-          <sphereGeometry args={[0.012, 6, 6]} />
-          <meshBasicMaterial color="#18181b" />
-        </mesh>
-        <mesh position={[0.038, 0.01, 0.095]}>
-          <sphereGeometry args={[0.012, 6, 6]} />
-          <meshBasicMaterial color="#18181b" />
-        </mesh>
+      {/* Rigged Humanoid GLB Character */}
+      <group ref={characterRef} position={[0, 0, 0]}>
+        {clonedScene && <primitive object={clonedScene} />}
       </group>
 
-      {/* TORSO & CLOTHES */}
-      <group ref={torsoRef}>
-        <mesh position={[0, 1.15, 0]}>
-          <cylinderGeometry args={[0.16, 0.19, 0.6, 14]} />
-          <meshStandardMaterial color={def.shirtColor} roughness={0.75} />
-        </mesh>
-
-        {/* Left Arm */}
-        <mesh position={[-0.22, 1.05, 0.08]} rotation={[0.6, 0.1, 0]}>
-          <cylinderGeometry args={[0.038, 0.034, 0.58, 8]} />
-          <meshStandardMaterial color={def.shirtColor} roughness={0.75} />
-        </mesh>
-
-        {/* Right Arm (Reaches out to pick items from shelves!) */}
-        <group ref={rightArmRef} position={[0.22, 1.3, 0]}>
-          <mesh position={[0, -0.26, 0]} rotation={[0.5, -0.1, 0]}>
-            <cylinderGeometry args={[0.038, 0.034, 0.58, 8]} />
-            <meshStandardMaterial color={def.shirtColor} roughness={0.75} />
-          </mesh>
-          {/* Hand */}
-          <mesh position={[0, -0.55, 0.15]}>
-            <sphereGeometry args={[0.04, 8, 8]} />
-            <meshStandardMaterial color={def.skinColor} roughness={0.7} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* LEGS */}
-      <group ref={leftLegRef} position={[-0.09, 0.78, 0]}>
-        <mesh position={[0, -0.34, 0]}>
-          <cylinderGeometry args={[0.06, 0.05, 0.7, 10]} />
-          <meshStandardMaterial color={def.pantsColor} roughness={0.8} />
-        </mesh>
-        <mesh position={[0, -0.71, 0.04]}>
-          <boxGeometry args={[0.075, 0.065, 0.16]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-      </group>
-
-      <group ref={rightLegRef} position={[0.09, 0.78, 0]}>
-        <mesh position={[0, -0.34, 0]}>
-          <cylinderGeometry args={[0.06, 0.05, 0.7, 10]} />
-          <meshStandardMaterial color={def.pantsColor} roughness={0.8} />
-        </mesh>
-        <mesh position={[0, -0.71, 0.04]}>
-          <boxGeometry args={[0.075, 0.065, 0.16]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-      </group>
-
-      {/* ========================================================
-          SHOPPING EQUIPMENT: TROLLEY OR HANDHELD BASKET
-          ======================================================== */}
+      {/* Trolley attached in front if hasTrolley */}
       {def.hasTrolley && (
-        <group position={[0, 0, 0.65]}>
-          {/* Chrome Wire Basket */}
-          <mesh position={[0, 0.58, 0]}>
-            <boxGeometry args={[0.55, 0.38, 0.75]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} wireframe={true} />
+        <group position={[0, 0, -0.4]}>
+          <mesh position={[0, 0.55, -0.3]}>
+            <boxGeometry args={[0.55, 0.38, 0.7]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} wireframe />
           </mesh>
-          <mesh position={[0, 0.4, 0]}>
-            <boxGeometry args={[0.52, 0.02, 0.72]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.8} />
+          <mesh position={[0, 0.36, -0.3]}>
+            <boxGeometry args={[0.52, 0.02, 0.66]} />
+            <meshStandardMaterial color="#64748b" metalness={0.8} roughness={0.3} />
           </mesh>
-          {/* Red Handlebar */}
-          <mesh position={[0, 0.88, -0.38]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.02, 0.02, 0.58, 8]} />
-            <meshStandardMaterial color="#dc2626" />
-          </mesh>
-          {/* Wheels */}
-          {[-0.24, 0.24].map((wx, wi) => (
-            <mesh key={wi} position={[wx, 0.05, 0.3]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.05, 0.05, 0.03, 8]} />
-              <meshStandardMaterial color="#18181b" />
-            </mesh>
-          ))}
-          {/* Items accumulating in cart */}
-          <mesh position={[0.05, 0.48, 0.1]}>
-            <boxGeometry args={[0.22, 0.18, 0.28]} />
-            <meshStandardMaterial color="#eab308" />
-          </mesh>
-          <mesh position={[-0.08, 0.46, -0.1]}>
-            <boxGeometry args={[0.18, 0.14, 0.22]} />
-            <meshStandardMaterial color="#16a34a" />
+          <mesh position={[0, 0.86, -0.05]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.56, 10]} />
+            <meshStandardMaterial color="#dc2626" roughness={0.3} />
           </mesh>
         </group>
       )}
 
+      {/* Shopping Basket held if hasBasket */}
       {def.hasBasket && (
-        <group position={[-0.28, 0.72, 0.15]}>
-          {/* Red Supermarket Handheld Basket */}
-          <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[0.28, 0.22, 0.42]} />
+        <group position={[0.26, 0.75, 0]}>
+          <mesh>
+            <boxGeometry args={[0.22, 0.16, 0.2]} />
             <meshStandardMaterial color="#dc2626" roughness={0.4} />
           </mesh>
-          {/* Basket Handle */}
-          <mesh position={[0, 0.16, 0]}>
-            <torusGeometry args={[0.14, 0.015, 8, 16, Math.PI]} />
-            <meshStandardMaterial color="#1e293b" />
-          </mesh>
-          {/* Items inside basket */}
-          <mesh position={[0, 0.04, 0.05]}>
-            <boxGeometry args={[0.18, 0.12, 0.22]} />
-            <meshStandardMaterial color="#2563eb" />
+          <mesh position={[0, 0.08, 0]}>
+            <boxGeometry args={[0.1, 0.08, 0.1]} />
+            <meshStandardMaterial color="#eab308" roughness={0.3} />
           </mesh>
         </group>
       )}
 
-      {/* Dynamic Picked Product Package in Hand when reaching */}
+      {/* Floating 3D Picked Item during Reach Phase */}
       <mesh ref={pickedItemRef} visible={false}>
-        <boxGeometry args={[0.18, 0.22, 0.12]} />
-        <meshStandardMaterial color="#f59e0b" roughness={0.3} metalness={0.2} />
+        <boxGeometry args={[0.12, 0.16, 0.12]} />
+        <meshStandardMaterial color="#fbbf24" roughness={0.3} metalness={0.1} />
+      </mesh>
+
+      {/* Soft Contact Floor Shadow */}
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.35, 16]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.3} />
       </mesh>
     </group>
   );
