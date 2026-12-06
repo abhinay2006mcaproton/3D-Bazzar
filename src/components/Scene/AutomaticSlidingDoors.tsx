@@ -15,16 +15,13 @@ export const AutomaticSlidingDoors: React.FC<AutomaticSlidingDoorsProps> = ({
   const rightDoorRef = useRef<THREE.Group>(null);
   const sensorLightRef = useRef<THREE.PointLight>(null);
 
-  const userPosition = useCameraStore((s) => s.userPosition);
-
-  // Sensor zone: check distance of player to the entrance doors
-  // Door is at Z = 11. If user is within Z: [8.5 .. 13.5] and X: [-3.5 .. 3.5], open doors!
-  const isNearDoor =
-    Math.abs(userPosition[0] - position[0]) < 3.8 &&
-    Math.abs(userPosition[2] - position[2]) < 3.2;
-
   useFrame((_, delta) => {
     if (!leftDoorRef.current || !rightDoorRef.current) return;
+
+    const userPosition = useCameraStore.getState().userPosition;
+    const isNearDoor =
+      Math.abs(userPosition[0] - position[0]) < 3.8 &&
+      Math.abs(userPosition[2] - position[2]) < 3.2;
 
     // Target slide offsets: 0 (closed) to 1.4m (fully open)
     const targetSlide = isNearDoor ? 1.4 : 0.0;

@@ -1,7 +1,9 @@
 import React from 'react';
 import * as THREE from 'three';
-import { Text } from '@react-three/drei';
+import { Text, MeshReflectorMaterial } from '@react-three/drei';
 import { MALL_FLOORS } from '../../data/floors';
+import { useThemeStore } from '../../store/themeStore';
+import { usePerfStore } from '../../store/perfStore';
 
 // Commercial polished supermarket porcelain terrazzo tile texture
 function createFloorTexture(): THREE.CanvasTexture {
@@ -49,6 +51,8 @@ const staticFloorTexture = createFloorTexture();
 
 export const FloorAndWalls: React.FC = () => {
   const floorTexture = staticFloorTexture;
+  const quality = useThemeStore((s) => s.quality);
+  const reflectiveFloor = usePerfStore((s) => s.toggles.reflectiveFloor);
 
   return (
     <group>
@@ -62,15 +66,34 @@ export const FloorAndWalls: React.FC = () => {
                 FLOOR SLABS (Ground Floor is solid; Upper floors have Atrium Cutout)
                 ======================================================== */}
             {isGround ? (
-              // Solid Ground Floor Slab
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-                <planeGeometry args={[30, 22]} />
-                <meshStandardMaterial
-                  map={floorTexture}
-                  roughness={0.18}
-                  metalness={0.08}
-                />
-              </mesh>
+              // Solid Ground Floor Slab: High = Reflector (256px), Medium = Glossy tile, Low = Matte tile
+              quality === 'high' && reflectiveFloor ? (
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
+                  <planeGeometry args={[30, 22]} />
+                  <MeshReflectorMaterial
+                    blur={[200, 80]}
+                    resolution={256}
+                    mirror={0.22}
+                    mixBlur={1.0}
+                    mixStrength={1.1}
+                    roughness={0.16}
+                    depthScale={1.0}
+                    minDepthThreshold={0.4}
+                    maxDepthThreshold={1.4}
+                    color="#f8fafc"
+                    metalness={0.06}
+                  />
+                </mesh>
+              ) : (
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow={quality === 'high'}>
+                  <planeGeometry args={[30, 22]} />
+                  <meshStandardMaterial
+                    map={floorTexture}
+                    roughness={quality === 'medium' ? 0.14 : 0.35}
+                    metalness={quality === 'medium' ? 0.12 : 0.04}
+                  />
+                </mesh>
+              )
             ) : (
               // Upper Floor with Open Central Atrium Void (X: -3.8 to 3.8, Z: -1.2 to -8.8)
               <group>
@@ -172,9 +195,15 @@ export const FloorAndWalls: React.FC = () => {
                     <boxGeometry args={[1.2, 0.04, 1.2]} />
                     <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.3} />
                   </mesh>
+                  {/* Glowing Emissive LED Troffer Face */}
                   <mesh position={[0, -0.02, 0]}>
                     <planeGeometry args={[1.1, 1.1]} />
-                    <meshBasicMaterial color="#ffffff" />
+                    <meshStandardMaterial
+                      color="#ffffff"
+                      emissive="#ffffff"
+                      emissiveIntensity={1.4}
+                      roughness={0.1}
+                    />
                   </mesh>
                 </group>
               ))

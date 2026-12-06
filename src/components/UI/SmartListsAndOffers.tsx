@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PRESET_LISTS } from '../../data/offers';
 import { useCartStore } from '../../store/cartStore';
 import { useSocialStore } from '../../store/socialStore';
+import { useInteractionStore } from '../../store/interactionStore';
 import { Users, Check, Gift } from 'lucide-react';
 
 export const SmartListsAndOffers: React.FC = () => {
@@ -22,6 +23,7 @@ export const SmartListsAndOffers: React.FC = () => {
   };
 
   const handleCreateRoom = () => {
+    useInteractionStore.getState().releasePointerLock();
     const id = `room_${Math.random().toString(36).substring(2, 7)}`;
     joinRoom(id, 'You');
     setShowShareModal(true);

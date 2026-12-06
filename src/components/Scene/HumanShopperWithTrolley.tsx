@@ -6,9 +6,13 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useCameraStore } from '../../store/cameraStore';
 import { useCartStore, productsMap } from '../../store/cartStore';
 import { formatINR } from '../../utils/format';
+import { normalizeHumanoidModel } from '../../utils/modelNormalizer';
+import { SCALE } from '../../config/scale';
 
 // Preload the rigged humanoid shopper GLB
 useGLTF.preload('/models/shopper.glb');
+
+const _shopperPosVec = new THREE.Vector3();
 
 export const HumanShopperWithTrolley: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
@@ -18,7 +22,8 @@ export const HumanShopperWithTrolley: React.FC = () => {
   const fpLeftArmRef = useRef<THREE.Group>(null);
   const fpRightArmRef = useRef<THREE.Group>(null);
 
-  const { mode, userPosition, userRotation, lookYawDelta, lookPitchDelta, turnBanking, perspective } = useCameraStore();
+  const mode = useCameraStore((s) => s.mode);
+  const perspective = useCameraStore((s) => s.perspective);
   const itemCount = useCartStore((s) => s.getItemCount());
   const totalPrice = useCartStore((s) => s.getTotalPrice());
   const cartItems = useCartStore((s) => s.items);
@@ -51,11 +56,13 @@ export const HumanShopperWithTrolley: React.FC = () => {
     prevItemCount.current = itemCount;
   }, [itemCount, flyingProduct]);
 
-  // Load and clone rigged GLTF model
+  // Load and clone rigged GLTF model, normalized to real-world HUMAN_HEIGHT (1.70m)
   const gltf = useGLTF('/models/shopper.glb');
   const clonedScene = useMemo(() => {
     if (!gltf.scene) return null;
-    return SkeletonUtils.clone(gltf.scene);
+    const clone = SkeletonUtils.clone(gltf.scene);
+    normalizeHumanoidModel(clone, SCALE.HUMAN_HEIGHT);
+    return clone;
   }, [gltf.scene]);
 
   const { actions, names } = useAnimations(gltf.animations, shopperRef);
@@ -111,6 +118,8 @@ export const HumanShopperWithTrolley: React.FC = () => {
   useFrame(({ clock }, delta) => {
     if (!groupRef.current) return;
 
+    const { userPosition, userRotation, lookYawDelta, lookPitchDelta, turnBanking } = useCameraStore.getState();
+
     if (mode === 'rack_view') {
       groupRef.current.visible = false;
       return;
@@ -119,10 +128,10 @@ export const HumanShopperWithTrolley: React.FC = () => {
 
     const t = clock.elapsedTime;
 
-    // Calculate walking velocity
-    const currentPos = new THREE.Vector3(userPosition[0], 0, userPosition[2]);
-    const distanceMoved = currentPos.distanceTo(previousPos.current);
-    previousPos.current.copy(currentPos);
+    // Calculate walking velocity without allocating
+    _shopperPosVec.set(userPosition[0], 0, userPosition[2]);
+    const distanceMoved = _shopperPosVec.distanceTo(previousPos.current);
+    previousPos.current.copy(_shopperPosVec);
 
     const isWalking = distanceMoved > 0.005;
     isWalkingRef.current = isWalking;

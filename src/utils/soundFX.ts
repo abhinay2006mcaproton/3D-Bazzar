@@ -18,7 +18,42 @@ class SoundFX {
     }
   }
 
-  // Play satisfying supermarket barcode scanner / add-to-trolley chime
+  // Play satisfying supermarket barcode scanner chime (high double-beep 2400Hz)
+  playScannerBeep() {
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const osc1 = this.ctx.createOscillator();
+      const gain1 = this.ctx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(2400, this.ctx.currentTime);
+      gain1.gain.setValueAtTime(0.12, this.ctx.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+
+      osc1.connect(gain1);
+      gain1.connect(this.ctx.destination);
+      osc1.start();
+      osc1.stop(this.ctx.currentTime + 0.06);
+
+      // Second beep in rapid succession
+      const osc2 = this.ctx.createOscillator();
+      const gain2 = this.ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(2800, this.ctx.currentTime + 0.08);
+      gain2.gain.setValueAtTime(0.12, this.ctx.currentTime + 0.08);
+      gain2.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.14);
+
+      osc2.connect(gain2);
+      gain2.connect(this.ctx.destination);
+      osc2.start(this.ctx.currentTime + 0.08);
+      osc2.stop(this.ctx.currentTime + 0.14);
+    } catch {
+      // Audio not permitted or user hasn't interacted
+    }
+  }
+
+  // Play shelf pick / add-to-trolley chime
   playPop() {
     try {
       this.init();
@@ -43,28 +78,99 @@ class SoundFX {
     }
   }
 
-  // Trolley wheel roll rumble sound when moving
-  playTrolleyRoll() {
+  // Realistic trolley wheel roll rumble whose pitch and volume modulate with walking speed
+  playTrolleyRoll(speedMagnitude = 1.0) {
     try {
       this.init();
       if (!this.ctx) return;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(80 + Math.random() * 20, this.ctx.currentTime);
+      // Base frequency scales with velocity: slower = lower rumble, faster = higher whine
+      const clampedSpeed = Math.max(0.4, Math.min(2.5, speedMagnitude));
+      const freq = 65 * clampedSpeed + (Math.random() * 15);
+      const volume = Math.min(0.045, 0.018 * clampedSpeed);
 
-      gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.22);
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
 
       osc.start();
-      osc.stop(this.ctx.currentTime + 0.15);
+      osc.stop(this.ctx.currentTime + 0.22);
     } catch {
       // ignore
     }
+  }
+
+  // Soft footstep sound on tiled floor
+  playFootstep() {
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(110 + Math.random() * 30, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(45, this.ctx.currentTime + 0.08);
+
+      gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.08);
+    } catch {
+      // ignore
+    }
+  }
+
+  // Two-tone chime played before store public address announcements
+  playPAChime(): Promise<void> {
+    return new Promise((resolve) => {
+      try {
+        this.init();
+        if (!this.ctx) {
+          resolve();
+          return;
+        }
+
+        // Note 1: G4 (392.00 Hz)
+        const osc1 = this.ctx.createOscillator();
+        const gain1 = this.ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(392.00, this.ctx.currentTime);
+        gain1.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+        osc1.connect(gain1);
+        gain1.connect(this.ctx.destination);
+        osc1.start();
+        osc1.stop(this.ctx.currentTime + 0.45);
+
+        // Note 2: C5 (523.25 Hz)
+        const osc2 = this.ctx.createOscillator();
+        const gain2 = this.ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(523.25, this.ctx.currentTime + 0.35);
+        gain2.gain.setValueAtTime(0.15, this.ctx.currentTime + 0.35);
+        gain2.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.95);
+        osc2.connect(gain2);
+        gain2.connect(this.ctx.destination);
+        osc2.start(this.ctx.currentTime + 0.35);
+        osc2.stop(this.ctx.currentTime + 0.95);
+
+        setTimeout(() => resolve(), 950);
+      } catch {
+        resolve();
+      }
+    });
   }
 
   // Soft supermarket background Muzak / gentle ambient tone

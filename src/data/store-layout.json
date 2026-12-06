@@ -7,7 +7,7 @@
       "id": "aisle_1",
       "name": "Fruits & Vegetables",
       "hindiName": "फल और सब्ज़ियाँ",
-      "signPosition": [-11, 3.8, 0],
+      "signPosition": [-11, 2.75, 0],
       "color": "#16a34a",
       "category": "Fruits & Vegetables"
     },
@@ -15,7 +15,7 @@
       "id": "aisle_2",
       "name": "Daily Staples & Grains",
       "hindiName": "दाल, चावल व आटा",
-      "signPosition": [-5.5, 3.8, 0],
+      "signPosition": [-5.5, 2.75, 0],
       "color": "#ca8a04",
       "category": "Staples"
     },
@@ -23,7 +23,7 @@
       "id": "aisle_3",
       "name": "Oils, Ghee & Masalas",
       "hindiName": "तेल, घी और मसाले",
-      "signPosition": [0, 3.8, 0],
+      "signPosition": [0, 2.75, 0],
       "color": "#ea580c",
       "category": "Oils & Masalas"
     },
@@ -31,7 +31,7 @@
       "id": "aisle_4",
       "name": "Snacks & Biscuits",
       "hindiName": "नमकीन और बिस्कुट",
-      "signPosition": [5.5, 3.8, 0],
+      "signPosition": [5.5, 2.75, 0],
       "color": "#e11d48",
       "category": "Snacks & Biscuits"
     },
@@ -39,7 +39,7 @@
       "id": "aisle_5",
       "name": "Beverages & Chai",
       "hindiName": "चाय, कॉफ़ी व ड्रिंक्स",
-      "signPosition": [11, 3.8, 0],
+      "signPosition": [11, 2.75, 0],
       "color": "#0284c7",
       "category": "Beverages"
     },
@@ -47,7 +47,7 @@
       "id": "aisle_6",
       "name": "Dairy & Chiller",
       "hindiName": "दूध, पनीर व फ्रोजन",
-      "signPosition": [-10, 3.8, -8.2],
+      "signPosition": [-10, 2.75, -8.2],
       "color": "#2563eb",
       "category": "Dairy & Frozen"
     },
@@ -55,7 +55,7 @@
       "id": "aisle_7",
       "name": "Personal Care & Hygiene",
       "hindiName": "साबुन, शैम्पू व देखभाल",
-      "signPosition": [-5.5, 3.8, -8.2],
+      "signPosition": [-5.5, 2.75, -8.2],
       "color": "#0891b2",
       "category": "Personal Care"
     },
@@ -63,7 +63,7 @@
       "id": "aisle_8",
       "name": "Household & Cleaning",
       "hindiName": "सफ़ाई और डिटर्जेंट",
-      "signPosition": [5.5, 3.8, -8.2],
+      "signPosition": [5.5, 2.75, -8.2],
       "color": "#7c3aed",
       "category": "Household & Cleaning"
     },
@@ -71,7 +71,7 @@
       "id": "aisle_9",
       "name": "Chocolates & Instant Food",
       "hindiName": "चॉकलेट और नूडल्स",
-      "signPosition": [10.5, 3.8, -8.2],
+      "signPosition": [10.5, 2.75, -8.2],
       "color": "#db2777",
       "category": "Snacks & Biscuits"
     }

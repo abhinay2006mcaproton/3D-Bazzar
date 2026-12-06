@@ -77,7 +77,10 @@ export const ClassicView: React.FC = () => {
 
                   <div className="w-full h-36 rounded-lg bg-slate-950 border border-slate-800 p-1 flex items-center justify-center mb-2.5 shadow-inner overflow-hidden">
                     <img
-                      src={getProductImageUrl(prod)}
+                      src={prod.image || getProductImageUrl(prod)}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = getProductImageUrl(prod);
+                      }}
                       alt={prod.name}
                       className="w-full h-full object-contain hover:scale-105 transition-transform"
                     />

@@ -13,6 +13,17 @@ export const RackOverlay: React.FC = () => {
   const addItem = useCartStore((s) => s.addItem);
   const cartItems = useCartStore((s) => s.items);
 
+  // Keyboard shortcut: ESC or Backspace to step back to aisle
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (mode === 'rack_view' && (e.key === 'Escape' || e.key === 'Backspace')) {
+        selectRack(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mode, selectRack]);
+
   if (mode !== 'rack_view' || !selectedRack) return null;
 
   // Collect all unique products in this rack
@@ -27,10 +38,10 @@ export const RackOverlay: React.FC = () => {
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={() => selectRack(null)}
-            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow"
+            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 text-emerald-400" />
-            <span>Step Back to Aisle</span>
+            <span>Step Back to Aisle (ESC)</span>
           </button>
 
           <span className="text-xs text-slate-400 font-medium bg-slate-800/80 px-3 py-1 rounded-full border border-slate-700">
@@ -70,7 +81,10 @@ export const RackOverlay: React.FC = () => {
                     className="w-full h-32 rounded-lg bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center mb-2 shadow-inner cursor-pointer relative group/thumb overflow-hidden"
                   >
                     <img
-                      src={getProductImageUrl(product)}
+                      src={product.image || getProductImageUrl(product)}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = getProductImageUrl(product);
+                      }}
                       alt={product.name}
                       className="w-full h-full object-contain group-hover/thumb:scale-105 transition-transform duration-200"
                     />

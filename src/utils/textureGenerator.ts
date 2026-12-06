@@ -53,42 +53,54 @@ export function getProductTexture(product: Product): THREE.CanvasTexture {
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
 
-  // 2. Load the Crisp Realistic Photorealistic SVG Artwork onto the Canvas Texture
-  const imgUri = getProductImageUrl(product);
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
+  // 2. Texture Loading Order:
+  // Priority 1: Real photographic packshot (product.image or /products/<id>.webp)
+  // Priority 2: In-repo generated high-resolution SVG artwork fallback
+  const primaryUri = product.image || `/products/${product.id}.webp`;
+  const svgFallbackUri = getProductImageUrl(product);
 
-  img.onload = () => {
-    ctx.clearRect(0, 0, 512, 648);
-    // Draw the full realistic packaging artwork
-    ctx.drawImage(img, 0, 0, 512, 648);
+  const applyImageToCanvas = (srcUri: string, isFallback: boolean) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
 
-    // Apply photorealistic plastic/foil shrink-wrap specular highlights
-    const sheenGrad = ctx.createLinearGradient(0, 0, 512, 0);
-    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    sheenGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.12)');
-    sheenGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.03)');
-    sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = sheenGrad;
-    ctx.fillRect(0, 0, 512, 648);
+    img.onload = () => {
+      ctx.clearRect(0, 0, 512, 648);
+      ctx.drawImage(img, 0, 0, 512, 648);
 
-    // Subtle packaging outer border
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, 504, 640);
+      // Apply photorealistic plastic/foil shrink-wrap specular highlights
+      const sheenGrad = ctx.createLinearGradient(0, 0, 512, 0);
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      sheenGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.12)');
+      sheenGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.03)');
+      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.fillRect(0, 0, 512, 648);
 
-    texture.needsUpdate = true;
+      // Subtle packaging outer border
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 504, 640);
+
+      texture.needsUpdate = true;
+    };
+
+    img.onerror = () => {
+      if (!isFallback) {
+        // Fall back to authentic procedural SVG artwork
+        applyImageToCanvas(svgFallbackUri, true);
+      } else {
+        // Branded colored card fallback
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(6, 6, 500, 636);
+        texture.needsUpdate = true;
+      }
+    };
+
+    img.src = srcUri;
   };
 
-  img.onerror = () => {
-    // Keep the colored placeholder with a distinct outline so it still looks like branded packaging
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, 500, 636);
-    texture.needsUpdate = true;
-  };
-
-  img.src = imgUri;
+  applyImageToCanvas(primaryUri, false);
 
   textureCache.set(product.id, texture);
   return texture;

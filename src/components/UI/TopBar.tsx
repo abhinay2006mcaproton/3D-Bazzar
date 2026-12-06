@@ -6,6 +6,7 @@ import type { Product, StoreLayout } from '../../types/store';
 import { useCartStore } from '../../store/cartStore';
 import { useCameraStore } from '../../store/cameraStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useInteractionStore } from '../../store/interactionStore';
 import { formatINR } from '../../utils/format';
 import { storePA } from '../../utils/storePA';
 
@@ -23,8 +24,14 @@ export const TopBar: React.FC = () => {
 
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const setTheme = useThemeStore((s) => s.setTheme);
+  const quality = useThemeStore((s) => s.quality);
+  const toggleQuality = useThemeStore((s) => s.toggleQuality);
   const ambiencePlaying = useThemeStore((s) => s.ambiencePlaying);
   const toggleAmbience = useThemeStore((s) => s.toggleAmbience);
+
+  const mouseLookMode = useInteractionStore((s) => s.mouseLookMode);
+  const toggleMouseLookMode = useInteractionStore((s) => s.toggleMouseLookMode);
+  const releasePointerLock = useInteractionStore((s) => s.releasePointerLock);
 
   const {
     viewMode,
@@ -110,7 +117,10 @@ export const TopBar: React.FC = () => {
               setQuery(e.target.value);
               setShowDropdown(true);
             }}
-            onFocus={() => setShowDropdown(true)}
+            onFocus={() => {
+              releasePointerLock();
+              setShowDropdown(true);
+            }}
             placeholder="Search atta, dal, biscuits, shampoo... ('Walk Me There')"
             className="w-full bg-slate-800/90 text-sm text-slate-100 placeholder-slate-400 pl-9 pr-10 py-2 rounded-full border border-slate-600 focus:outline-none focus:border-emerald-500 transition-all shadow-inner"
           />
@@ -174,18 +184,20 @@ export const TopBar: React.FC = () => {
           <Bell className="w-4 h-4 text-amber-400" />
         </button>
 
-        {/* Mouse Pointer Follow Mode Toggle */}
+        {/* Mouse Look Mode Toggle: Drag (Default) / Locked (Optional) */}
         <button
-          onClick={() => useCameraStore.getState().toggleMouseFollow()}
-          title="Toggle Mouse Pointer Follow Steering Mode"
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${
-            useCameraStore((s) => s.mouseFollowEnabled)
+          onClick={toggleMouseLookMode}
+          title="Toggle Mouse Look Mode: Drag (default) or Locked (Press L)"
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+            mouseLookMode === 'locked'
               ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/50'
-              : 'bg-slate-800 text-slate-400 border-slate-700'
+              : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
           }`}
         >
           <Compass className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">Pointer Drive</span>
+          <span className="hidden md:inline">
+            Mouse look: {mouseLookMode === 'drag' ? 'Drag' : 'Locked'}
+          </span>
         </button>
 
         {/* 1st Person / 3rd Person Camera Toggle */}
@@ -247,6 +259,22 @@ export const TopBar: React.FC = () => {
             <Moon className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {/* Quality Mode Toggle (High / Medium / Low) */}
+        <button
+          onClick={toggleQuality}
+          title={`Rendering Quality: ${quality.toUpperCase()} (Click to cycle Low / Medium / High)`}
+          className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 transition cursor-pointer"
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              quality === 'high' ? 'bg-emerald-400' : quality === 'medium' ? 'bg-amber-400' : 'bg-slate-500'
+            }`}
+          />
+          <span>
+            Quality: {quality === 'high' ? 'High' : quality === 'medium' ? 'Medium' : 'Low'}
+          </span>
+        </button>
 
         <button
           onClick={toggleViewMode}

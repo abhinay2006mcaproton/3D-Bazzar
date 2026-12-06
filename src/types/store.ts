@@ -10,6 +10,14 @@ export interface NutritionFacts {
   origin: string;
 }
 
+export type ProductShape = 'bottle' | 'pouch' | 'box' | 'jar' | 'can' | 'carton';
+
+export interface ProductDimensions {
+  w: number; // width in cm
+  h: number; // height in cm
+  d: number; // depth in cm
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -18,12 +26,16 @@ export interface Product {
   weight: string;       // "5 kg", "500 ml"
   price: number;        // INR
   mrp: number;
-  imageColor: string;   // fallback procedural vibrant color for billboard
+  imageColor: string;   // fallback procedural vibrant color for packaging
   badge?: string;       // e.g. "20% OFF", "BOGO", "Best Seller"
   inStock: boolean;
   tags?: string[];
   description?: string;
   nutrition?: NutritionFacts;
+  ean?: string;         // EAN-13 Indian FMCG barcode
+  image?: string;       // path to real WebP packshot under public/products/
+  shape: ProductShape;  // explicit 3D packaging geometry shape
+  dimensions: ProductDimensions; // physical dimensions in cm
 }
 
 export interface Shelf {

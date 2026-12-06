@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations, Text } from '@react-three/drei';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { normalizeHumanoidModel } from '../../utils/modelNormalizer';
+import { SCALE } from '../../config/scale';
+import { useCameraStore } from '../../store/cameraStore';
+import { useFloorStore } from '../../store/floorStore';
 
 // Preload the diverse NPC shopper GLB models
 useGLTF.preload('/models/shopper_f1.glb');
@@ -30,15 +34,20 @@ interface ShopperDef {
 }
 
 const CROWD_SHOPPERS: ShopperDef[] = [
-  // Ground Floor Aisles
+  // Ground Floor Aisles - Centred strictly along walkable aisle corridors
+  // Aisle 1-2 center: X = -8.25
+  // Aisle 2-3 center: X = -2.75
+  // Aisle 3-4 center: X = +2.75
+  // Aisle 4-5 center: X = +8.25
+  // Rear concourses: Z = -5.8 to -6.2
   {
     id: 'shopper_1',
     name: 'Priya',
     actionText: 'Inspecting Fresh Produce',
     itemPicked: 'Shimla Apples',
     modelFile: 'shopper_f1.glb',
-    basePos: [-11.0, 0, 1.8],
-    walkVector: [0, 2.8],
+    basePos: [-8.25, 0, 1.2],
+    walkVector: [0, 3.2],
     faceAngle: Math.PI / 2,
     shirtColor: '#db2777', // Pink Kurti
     pantsColor: '#fdf2f8',
@@ -53,8 +62,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Buying Daily Staples',
     itemPicked: 'Tata Sampann Dal',
     modelFile: 'shopper_f2.glb',
-    basePos: [-5.5, 0, 1.2],
-    walkVector: [0, 3.2],
+    basePos: [-2.75, 0, 1.0],
+    walkVector: [0, 3.5],
     faceAngle: -Math.PI / 2,
     shirtColor: '#ea580c', // Saffron Kurta
     pantsColor: '#451a03',
@@ -69,8 +78,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Checking Cooking Oils',
     itemPicked: 'Fortune Sunflower Oil',
     modelFile: 'shopper_f1.glb',
-    basePos: [0.0, 0, 1.5],
-    walkVector: [0, 2.6],
+    basePos: [2.75, 0, 1.2],
+    walkVector: [0, 3.2],
     faceAngle: Math.PI / 2,
     shirtColor: '#0284c7', // Blue Denim
     pantsColor: '#1e293b',
@@ -85,8 +94,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Picking Chai Snacks',
     itemPicked: 'Britannia Good Day',
     modelFile: 'shopper_m1.glb',
-    basePos: [5.5, 0, 1.0],
-    walkVector: [0, 3.0],
+    basePos: [8.25, 0, 1.0],
+    walkVector: [0, 3.4],
     faceAngle: -Math.PI / 2,
     shirtColor: '#15803d', // Green Polo
     pantsColor: '#334155',
@@ -101,8 +110,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Choosing Masala Tea',
     itemPicked: 'Tata Tea Gold',
     modelFile: 'shopper_m2.glb',
-    basePos: [11.0, 0, 1.5],
-    walkVector: [0, 2.5],
+    basePos: [2.75, 0, -5.6],
+    walkVector: [0, 3.2],
     faceAngle: Math.PI / 2,
     shirtColor: '#7c3aed', // Purple Casual
     pantsColor: '#0f172a',
@@ -117,8 +126,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Chilled Dairy Section',
     itemPicked: 'Amul Butter',
     modelFile: 'shopper_f2.glb',
-    basePos: [-8.5, 0, -6.8],
-    walkVector: [3.2, 0],
+    basePos: [-6.0, 0, -6.2],
+    walkVector: [3.5, 0],
     faceAngle: 0,
     shirtColor: '#0891b2', // Teal Salwar
     pantsColor: '#ecfeff',
@@ -133,8 +142,8 @@ const CROWD_SHOPPERS: ShopperDef[] = [
     actionText: 'Laundry & Household Care',
     itemPicked: 'Surf Excel Matic',
     modelFile: 'shopper_m1.glb',
-    basePos: [5.5, 0, -6.5],
-    walkVector: [0, 2.4],
+    basePos: [8.25, 0, -5.8],
+    walkVector: [0, 3.4],
     faceAngle: -Math.PI / 2,
     shirtColor: '#475569', // Slate Grey
     pantsColor: '#1e293b',
@@ -211,6 +220,7 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
   const clonedScene = useMemo(() => {
     if (!gltf.scene) return null;
     const clone = SkeletonUtils.clone(gltf.scene);
+    normalizeHumanoidModel(clone, SCALE.HUMAN_HEIGHT);
 
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -231,11 +241,33 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
     return clone;
   }, [gltf.scene, defShirtColor, defPantsColor, defSkinColor]);
 
-  const { actions } = useAnimations(gltf.animations, characterRef);
+  const { actions, mixer } = useAnimations(gltf.animations, characterRef);
+  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  React.useEffect(() => {
+    mixerRef.current = mixer;
+  }, [mixer]);
+  const accumDeltaRef = useRef(0);
 
-  // Behavior cycle in frame update
-  useFrame(({ clock }) => {
+  // Behavior cycle in frame update (throttled to ~20 Hz, paused beyond 15m or on different floor)
+  useFrame(({ clock }, delta) => {
     if (!rootRef.current) return;
+
+    accumDeltaRef.current += delta;
+    if (accumDeltaRef.current < 0.05) return; // 20 Hz update rate
+    accumDeltaRef.current = 0;
+
+    const userPos = useCameraStore.getState().userPosition;
+    const dx = userPos[0] - rootRef.current.position.x;
+    const dy = Math.abs(userPos[1] - 1.6 - def.basePos[1]);
+    const dz = userPos[2] - rootRef.current.position.z;
+    const isNear = dy < 3.5 && (dx * dx + dz * dz) <= 225; // Within 15m on same floor
+
+    rootRef.current.visible = isNear;
+    if (mixerRef.current) {
+      mixerRef.current.timeScale = isNear ? 1 : 0;
+    }
+    if (!isNear) return;
+
     const t = (clock.elapsedTime + def.phaseOffset) % def.cycleDuration;
     const progress = t / def.cycleDuration;
 
@@ -387,9 +419,15 @@ const AIShopperInstance: React.FC<{ def: ShopperDef }> = ({ def }) => {
 };
 
 export const CrowdShoppers: React.FC = () => {
+  const currentFloor = useFloorStore((s) => s.currentFloor);
+  const floorElevation = currentFloor * 6;
+  const visibleShoppers = CROWD_SHOPPERS.filter(
+    (s) => Math.abs(s.basePos[1] - floorElevation) < 1.0
+  ).slice(0, 6);
+
   return (
     <group>
-      {CROWD_SHOPPERS.map((shopper) => (
+      {visibleShoppers.map((shopper) => (
         <AIShopperInstance key={shopper.id} def={shopper} />
       ))}
     </group>

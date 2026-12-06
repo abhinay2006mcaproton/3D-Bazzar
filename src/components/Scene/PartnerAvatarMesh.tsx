@@ -4,6 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations, Text } from '@react-three/drei';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useSocialStore } from '../../store/socialStore';
+import { normalizeHumanoidModel } from '../../utils/modelNormalizer';
+import { SCALE } from '../../config/scale';
 
 export const PartnerAvatarMesh: React.FC = () => {
   const partner = useSocialStore((s) => s.partner);
@@ -16,6 +18,7 @@ export const PartnerAvatarMesh: React.FC = () => {
   const clonedScene = useMemo(() => {
     if (!gltf.scene) return null;
     const clone = SkeletonUtils.clone(gltf.scene);
+    normalizeHumanoidModel(clone, SCALE.HUMAN_HEIGHT);
     // Tint jacket with partner's distinct color
     if (partnerColor) {
       clone.traverse((child) => {

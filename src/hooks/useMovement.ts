@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useCameraStore } from '../store/cameraStore';
 import { useFloorStore } from '../store/floorStore';
+import { useCartStore, productsMap } from '../store/cartStore';
+import { useInteractionStore, pointerGestureTracker } from '../store/interactionStore';
 import { liveSync } from '../utils/liveSync';
 import { soundFX } from '../utils/soundFX';
+import { resolveMovementWithSliding } from '../utils/collision';
+import { storePathfinder } from '../utils/pathfinder';
+import { SCALE } from '../config/scale';
 
 interface BoundingBox {
   minX: number;
@@ -26,6 +31,9 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
   const freeLookPitch = useRef(0);
   const freeLookYaw = useRef(0);
   const isRightClickHolding = useRef(false);
+  const pointerLockActive = useRef(false);
+  const justEnteredLockRef = useRef(false);
+  const shiftHeldRef = useRef(false);
 
   const [cursorStyle, setCursorStyle] = useState<'default' | 'steer-left' | 'steer-right' | 'steer-forward' | 'grab'>('default');
 
@@ -40,14 +48,42 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
     clearTargetNavigation
   } = useCameraStore();
 
-  // Keyboard listeners
+  // Keyboard listeners & pointer lock / focus lifecycle
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
-      keys.current[e.key.toLowerCase()] = true;
+      const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea') return;
+
+      const lowerKey = e.key.toLowerCase();
+      keys.current[lowerKey] = true;
+      if (e.key === 'Shift') shiftHeldRef.current = true;
+
+      // 'L' Key: Toggle Mouse Look Mode (Drag <-> Locked) without auto-locking
+      if (lowerKey === 'l') {
+        e.preventDefault();
+        useInteractionStore.getState().toggleMouseLookMode();
+        return;
+      }
+
+      // 'E' Key: Add aimed product in Locked mode (or escalator if near escalator)
+      if (lowerKey === 'e') {
+        const { aimedProductId, isOutOfReach, isPointerLocked } = useInteractionStore.getState();
+        if (isPointerLocked && aimedProductId && !isOutOfReach) {
+          const prod = productsMap[aimedProductId];
+          if (prod) {
+            soundFX.playScannerBeep();
+            const qty = e.shiftKey ? 5 : 1;
+            for (let i = 0; i < qty; i++) {
+              useCartStore.getState().addItem(aimedProductId, 'You');
+            }
+            useInteractionStore.getState().showToast(aimedProductId, qty, prod.name);
+            return;
+          }
+        }
+      }
 
       // Quick Key 'E' or 'Space' near escalator to ride up/down
-      if (e.key.toLowerCase() === 'e' || e.code === 'Space') {
+      if (lowerKey === 'e' || e.code === 'Space') {
         const [x, , z] = useCameraStore.getState().userPosition;
         if (x >= 0.2 && x <= 3.8) {
           const currentF = useFloorStore.getState().currentFloor;
@@ -61,10 +97,62 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
     };
     const handleKeyUp = (e: KeyboardEvent) => {
       keys.current[e.key.toLowerCase()] = false;
+      if (e.key === 'Shift') shiftHeldRef.current = false;
     };
+    const handlePointerLockChange = () => {
+      const isLocked = document.pointerLockElement !== null;
+      pointerLockActive.current = isLocked;
+      useInteractionStore.getState().setPointerLocked(isLocked);
+    };
+    const handleWindowBlur = () => {
+      isMouseDown.current = false;
+      isRightClickHolding.current = false;
+      keys.current = {};
+      shiftHeldRef.current = false;
+      useInteractionStore.getState().releasePointerLock();
+    };
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        handleWindowBlur();
+      }
+    };
+    const handleWindowPointerUp = () => {
+      if (!isMouseDown.current) return;
+      const elapsed = performance.now() - pointerGestureTracker.downTime;
+      pointerGestureTracker.wasClick = !pointerGestureTracker.isDrag && elapsed < 250;
+
+      // If already pointer-locked, left click (< 250ms) adds the aimed product
+      if (pointerLockActive.current && mouseButton.current === 0 && !justEnteredLockRef.current && pointerGestureTracker.wasClick) {
+        const { aimedProductId, isOutOfReach } = useInteractionStore.getState();
+        if (aimedProductId && !isOutOfReach) {
+          const prod = productsMap[aimedProductId];
+          if (prod) {
+            soundFX.playScannerBeep();
+            const qty = shiftHeldRef.current ? 5 : 1;
+            for (let i = 0; i < qty; i++) {
+              useCartStore.getState().addItem(aimedProductId, 'You', i === 0 ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : undefined);
+            }
+            useInteractionStore.getState().showToast(aimedProductId, qty, prod.name);
+          }
+        }
+      }
+      justEnteredLockRef.current = false;
+      isMouseDown.current = false;
+      isRightClickHolding.current = false;
+      setCursorStyle('default');
+    };
+
+    document.addEventListener('pointerlockchange', handlePointerLockChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('pointerup', handleWindowPointerUp);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     return () => {
+      document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
@@ -74,86 +162,98 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
     joystickVector.current = { x, y };
   };
 
-  const handlePointerMove = (clientX: number, clientY: number, innerWidth: number, innerHeight: number) => {
-    const normX = clientX / innerWidth;
-    const normY = clientY / innerHeight;
-    const mouseFollow = useCameraStore.getState().mouseFollowEnabled;
+  const handlePointerMove = (
+    clientX: number,
+    clientY: number,
+    _innerWidth: number,
+    _innerHeight: number,
+    movementX?: number,
+    movementY?: number
+  ) => {
+    if (mode === 'rack_view') return;
 
-    if (!isMouseDown.current) {
-      if (normX < 0.28) {
-        setCursorStyle('steer-left');
-      } else if (normX > 0.72) {
-        setCursorStyle('steer-right');
-      } else {
-        setCursorStyle('steer-forward');
-      }
+    const maxPitch = (70 * Math.PI) / 180; // +/- 70 degrees
 
-      // HIGHLY RESPONSIVE POINTER-DRIVE GAZE & BODY ORIENTATION:
-      // Moving cursor to the right turns the head and body to the right!
-      if (mouseFollow && mode !== 'rack_view') {
-        const centerOffsetX = (normX - 0.5) * 2; // -1.0 (left) to +1.0 (right)
-        const centerOffsetY = (normY - 0.5) * 2; // -1.0 (top) to +1.0 (bottom)
+    // 1. Optional Locked Mode (only when pointer lock is actively engaged)
+    if (pointerLockActive.current) {
+      const sensitivity = 0.0022;
+      const mX = movementX || 0;
+      const mY = movementY || 0;
 
-        // Head and gaze smoothly swivel to track mouse cursor
-        freeLookYaw.current = -centerOffsetX * 0.95; // Up to ~55 degrees
-        freeLookPitch.current = -centerOffsetY * 0.45;
-
-        // Dynamic steering momentum: steers body smoothly in direction of mouse pointer
-        if (Math.abs(centerOffsetX) > 0.15) {
-          const sign = Math.sign(centerOffsetX);
-          const intensity = Math.pow(Math.abs(centerOffsetX) - 0.15, 1.3);
-          steerVelocity.current = -sign * intensity * 0.028;
-        } else {
-          steerVelocity.current = 0;
-        }
-      }
+      const currentRot = useCameraStore.getState().userRotation;
+      useCameraStore.getState().setUserRotation(currentRot - mX * sensitivity);
+      freeLookPitch.current = Math.max(-maxPitch, Math.min(maxPitch, freeLookPitch.current - mY * sensitivity));
       return;
     }
 
-    if (mode === 'rack_view') return;
+    // 2. Default Drag Look Mode (or touch drag): only rotate while left mouse / touch is held
+    // and pointer has moved > 6px so short clicks never trigger look
+    if (!isMouseDown.current) {
+      return;
+    }
 
-    const deltaX = clientX - lastMousePos.current.x;
-    const deltaY = clientY - lastMousePos.current.y;
-    lastMousePos.current = { x: clientX, y: clientY };
+    const deltaX = clientX - pointerGestureTracker.downX;
+    const deltaY = clientY - pointerGestureTracker.downY;
+    const distMoved = Math.hypot(deltaX, deltaY);
 
-    if (mouseButton.current === 2 || isRightClickHolding.current) {
-      // Right-click free look
-      freeLookYaw.current = Math.max(-1.3, Math.min(1.3, freeLookYaw.current - deltaX * 0.008));
-      freeLookPitch.current = Math.max(-0.7, Math.min(0.7, freeLookPitch.current - deltaY * 0.006));
-    } else if (mouseButton.current === 0) {
-      // Left-click drag steering
-      steerVelocity.current = -deltaX * 0.006;
-      freeLookYaw.current = Math.max(-0.8, Math.min(0.8, freeLookYaw.current - deltaX * 0.004));
+    if (distMoved > 6) {
+      pointerGestureTracker.isDrag = true;
+      pointerGestureTracker.wasClick = false;
+      setCursorStyle('grab');
+
+      const stepX = clientX - lastMousePos.current.x;
+      const stepY = clientY - lastMousePos.current.y;
+      lastMousePos.current = { x: clientX, y: clientY };
+
+      const dragSensitivityYaw = 0.0045;
+      const dragSensitivityPitch = 0.004;
+      const currentRot = useCameraStore.getState().userRotation;
+      useCameraStore.getState().setUserRotation(currentRot - stepX * dragSensitivityYaw);
+      freeLookPitch.current = Math.max(-maxPitch, Math.min(maxPitch, freeLookPitch.current - stepY * dragSensitivityPitch));
     }
   };
 
-  const handlePointerDown = (clientX: number, clientY: number, button: number, innerWidth: number) => {
+  const handlePointerDown = (
+    clientX: number,
+    clientY: number,
+    button: number,
+    glDomElement?: HTMLElement,
+    pointerType?: string
+  ) => {
     if (mode === 'rack_view') return;
 
     isMouseDown.current = true;
     mouseButton.current = button;
     lastMousePos.current = { x: clientX, y: clientY };
-    setCursorStyle('grab');
 
-    if (button === 2) {
-      isRightClickHolding.current = true;
-      return;
-    }
+    pointerGestureTracker.downTime = performance.now();
+    pointerGestureTracker.downX = clientX;
+    pointerGestureTracker.downY = clientY;
+    pointerGestureTracker.isDrag = false;
+    pointerGestureTracker.wasClick = true;
 
-    const normX = clientX / innerWidth;
-    if (normX < 0.3) {
-      steerVelocity.current = 0.025;
-    } else if (normX > 0.7) {
-      steerVelocity.current = -0.025;
+    // Only request pointer lock if the user explicitly switched to Locked mode,
+    // is using mouse (not touch), and clicked the 3D view while unlocked.
+    const { mouseLookMode } = useInteractionStore.getState();
+    if (
+      mouseLookMode === 'locked' &&
+      pointerType !== 'touch' &&
+      button === 0 &&
+      glDomElement &&
+      !pointerLockActive.current
+    ) {
+      justEnteredLockRef.current = true;
+      glDomElement.requestPointerLock?.();
     }
   };
 
   const handlePointerUp = () => {
+    if (!isMouseDown.current) return;
+    const elapsed = performance.now() - pointerGestureTracker.downTime;
+    pointerGestureTracker.wasClick = !pointerGestureTracker.isDrag && elapsed < 250;
     isMouseDown.current = false;
     isRightClickHolding.current = false;
     setCursorStyle('default');
-    freeLookYaw.current = 0;
-    freeLookPitch.current = 0;
   };
 
   const handleWheel = (deltaY: number, isShiftKey: boolean, camera: THREE.Camera) => {
@@ -229,24 +329,86 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
     return false;
   };
 
+  const navigationPath = useRef<[number, number][]>([]);
+  const navigationIndex = useRef<number>(0);
+
   // Movement Frame Tick
   const updateMovement = (delta: number, camera: THREE.Camera) => {
+    const { isElevatorMoving, isEscalatorRiding } = useFloorStore.getState();
+
+    // 1. Automated Navigation (3D Lift / Escalator transitions vs 2D Ground Floor A* Pathfinding)
     if (targetPosition) {
-      const currentPos = new THREE.Vector3(userPosition[0], userPosition[1], userPosition[2]);
-      const targetPos = new THREE.Vector3(targetPosition[0], targetPosition[1], targetPosition[2]);
+      const is3DVerticalTransition =
+        isElevatorMoving ||
+        isEscalatorRiding ||
+        Math.abs(targetPosition[1] - userPosition[1]) > 0.4 ||
+        userPosition[1] > 4.0;
 
-      currentPos.lerp(targetPos, 0.08);
-      setUserPosition([currentPos.x, currentPos.y, currentPos.z]);
+      if (is3DVerticalTransition) {
+        navigationPath.current = [];
+        navigationIndex.current = 0;
 
-      if (targetLookAt) {
-        const lookTarget = new THREE.Vector3(targetLookAt[0], targetLookAt[1], targetLookAt[2]);
-        camera.lookAt(lookTarget);
+        const currentPos = new THREE.Vector3(userPosition[0], userPosition[1], userPosition[2]);
+        const targetPos = new THREE.Vector3(targetPosition[0], targetPosition[1], targetPosition[2]);
+        const lerpAlpha = Math.min(1, delta * 3.5);
+        currentPos.lerp(targetPos, lerpAlpha);
+        setUserPosition([currentPos.x, currentPos.y, currentPos.z]);
+
+        if (targetLookAt) {
+          const lookTarget = new THREE.Vector3(targetLookAt[0], targetLookAt[1], targetLookAt[2]);
+          camera.lookAt(lookTarget);
+        }
+
+        if (currentPos.distanceTo(targetPos) < 0.15) {
+          setUserPosition([targetPos.x, targetPos.y, targetPos.z]);
+          clearTargetNavigation();
+        }
+        return;
       }
 
-      if (currentPos.distanceTo(targetPos) < 0.15) {
+      // Ground Floor 2D A* Pathfinding Navigation around racks
+      if (navigationPath.current.length === 0) {
+        const path = storePathfinder.findPath(userPosition[0], userPosition[2], targetPosition[0], targetPosition[2]);
+        navigationPath.current = path;
+        navigationIndex.current = 0;
+      }
+
+      if (navigationIndex.current < navigationPath.current.length) {
+        const [wpX, wpZ] = navigationPath.current[navigationIndex.current];
+        const currentPos = new THREE.Vector2(userPosition[0], userPosition[2]);
+        const targetPos = new THREE.Vector2(wpX, wpZ);
+        const dist = currentPos.distanceTo(targetPos);
+
+        if (dist < 0.3) {
+          navigationIndex.current++;
+        } else {
+          const moveDir = targetPos.clone().sub(currentPos).normalize();
+          const moveDist = Math.min(dist, 4.2 * delta);
+          const next2D = moveDir.multiplyScalar(moveDist).add(currentPos);
+          const [resolvedX, resolvedZ] = resolveMovementWithSliding(userPosition[0], userPosition[2], next2D.x, next2D.y);
+
+          // Smoothly steer avatar orientation towards waypoint
+          const targetYaw = Math.atan2(moveDir.x, -moveDir.y);
+          setUserRotation(THREE.MathUtils.lerp(userRotation, targetYaw, 0.15));
+          setUserPosition([resolvedX, userPosition[1], resolvedZ]);
+
+          if (targetLookAt) {
+            const lookTarget = new THREE.Vector3(targetLookAt[0], targetLookAt[1], targetLookAt[2]);
+            camera.lookAt(lookTarget);
+          }
+          return;
+        }
+      } else {
+        navigationPath.current = [];
+        navigationIndex.current = 0;
         clearTargetNavigation();
       }
       return;
+    } else {
+      if (navigationPath.current.length > 0) {
+        navigationPath.current = [];
+        navigationIndex.current = 0;
+      }
     }
 
     if (mode === 'rack_view') return;
@@ -259,7 +421,10 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
     const banking = Math.max(-0.25, Math.min(0.25, steerVelocity.current * 80));
     useCameraStore.getState().setHeadGaze(freeLookYaw.current, freeLookPitch.current, banking);
 
-    const baseSpeed = 3.6 * delta;
+    // Double speed when Shift is held
+    const isShiftRunning = keys.current['shift'];
+    const speedMultiplier = isShiftRunning ? 1.7 : 1.0;
+    const baseSpeed = 3.6 * delta * speedMultiplier;
     let forwardImpulse = 0;
     let sidewaysImpulse = 0;
 
@@ -288,38 +453,43 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
       let nextX = userPosition[0] + dx;
       let nextZ = userPosition[2] + dz;
 
-      if (checkCollision(nextX, userPosition[2], userPosition[1])) nextX = userPosition[0];
-      if (checkCollision(userPosition[0], nextZ, userPosition[1])) nextZ = userPosition[2];
+      // Circle-vs-OrientedBox with smooth surface sliding
+      if (userPosition[1] < 4.0) {
+        const [slidX, slidZ] = resolveMovementWithSliding(userPosition[0], userPosition[2], nextX, nextZ, SCALE.PLAYER_RADIUS);
+        nextX = slidX;
+        nextZ = slidZ;
+      } else {
+        if (checkCollision(nextX, userPosition[2], userPosition[1])) nextX = userPosition[0];
+        if (checkCollision(userPosition[0], nextZ, userPosition[1])) nextZ = userPosition[2];
+      }
 
       // ========================================================
       // REAL-TIME DYNAMIC STAIR & ESCALATOR ELEVATION PHYSICS
       // ========================================================
       let nextY = userPosition[1];
       const inStairCorridor = nextX >= -3.8 && nextX <= 3.8;
-      const floorIndex = Math.min(2, Math.max(0, Math.floor((userPosition[1] - 0.2) / 6.0)));
-      const baseFloorY = floorIndex * 6.0;
 
-      if (inStairCorridor) {
-        if (nextZ <= -1.4 && nextZ >= -8.6) {
-          // Walking on the staircase / escalator slope!
-          // Ratio t: 0.0 at Z = -1.4, 1.0 at Z = -8.6
-          const t = Math.max(0, Math.min(1, (-1.4 - nextZ) / 7.2));
-          const stairY = baseFloorY + t * 6.0 + 1.6;
-          nextY = THREE.MathUtils.lerp(userPosition[1], stairY, 0.45);
-        } else if (nextZ < -8.6 && nextZ >= -10.6) {
-          // Upper floor landing
-          const landingY = (floorIndex + 1) * 6.0 + 1.6;
-          nextY = THREE.MathUtils.lerp(userPosition[1], landingY, 0.45);
-        } else if (nextZ > -1.4) {
-          // Bottom concourse floor
-          const groundY = baseFloorY + 1.6;
-          nextY = THREE.MathUtils.lerp(userPosition[1], groundY, 0.3);
+      if (inStairCorridor && nextZ <= -1.4 && nextZ >= -8.6) {
+        // Walking on a staircase / escalator slope (t: 0.0 at Z=-1.4, 1.0 at Z=-8.6)
+        // Pick the flight (0, 1, or 2) whose ramp height is closest to current elevation
+        // so both walking UP from Z=-1.4 and walking DOWN from Z=-8.6 work seamlessly!
+        const t = Math.max(0, Math.min(1, (-1.4 - nextZ) / 7.2));
+        let bestRampY = t * 6.0 + 1.6;
+        let minDiff = Math.abs(userPosition[1] - bestRampY);
+        for (let f = 1; f <= 2; f++) {
+          const candidateY = f * 6.0 + t * 6.0 + 1.6;
+          const diff = Math.abs(userPosition[1] - candidateY);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestRampY = candidateY;
+          }
         }
+        nextY = THREE.MathUtils.lerp(userPosition[1], bestRampY, 0.45);
       } else {
-        // Normal floor surface outside stair bay
-        const normalFloorIndex = Math.min(3, Math.max(0, Math.round((userPosition[1] - 1.6) / 6.0)));
-        const targetFloorY = normalFloorIndex * 6.0 + 1.6;
-        nextY = THREE.MathUtils.lerp(userPosition[1], targetFloorY, 0.25);
+        // Snap smoothly to nearest floor level (0..3)
+        const nearestFloor = Math.min(3, Math.max(0, Math.round((userPosition[1] - 1.6) / 6.0)));
+        const targetFloorY = nearestFloor * 6.0 + 1.6;
+        nextY = THREE.MathUtils.lerp(userPosition[1], targetFloorY, 0.35);
       }
 
       setUserPosition([nextX, nextY, nextZ]);
@@ -330,9 +500,10 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
         useFloorStore.getState().setCurrentFloor(calculatedFloor);
       }
 
+      const speedMagnitude = Math.sqrt(dx * dx + dz * dz) / (baseSpeed || 1);
       const now = performance.now();
-      if (now - lastRollSoundTime.current > 380) {
-        soundFX.playTrolleyRoll();
+      if (now - lastRollSoundTime.current > 320) {
+        soundFX.playTrolleyRoll(speedMagnitude);
         lastRollSoundTime.current = now;
       }
 

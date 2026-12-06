@@ -14,31 +14,40 @@ import { GlassElevator } from './GlassElevator';
 import { CentralGrandStairs } from './CentralGrandStairs';
 import { UpperFloorsShowrooms } from './UpperFloorsShowrooms';
 import { PerimeterWallRacks } from './PerimeterWallRacks';
+import { InstancedShelfProducts } from './InstancedShelfProducts';
+import { SupermarketFixtures } from './SupermarketFixtures';
 import { AutomaticSlidingDoors } from './AutomaticSlidingDoors';
 import { OutdoorMallPlaza } from './OutdoorMallPlaza';
 import { CrowdShoppers } from './CrowdShoppers';
+import { PostProcessingEffects } from './PostProcessingEffects';
+import { DevCollisionOverlay } from './DevCollisionOverlay';
+import { InteractionRaycaster } from './InteractionRaycaster';
+import { PerfMonitor } from './PerfMonitor';
 import { useCameraStore } from '../../store/cameraStore';
+import { useFloorStore } from '../../store/floorStore';
 import { useSocialStore } from '../../store/socialStore';
 import { useThemeStore } from '../../store/themeStore';
+import { usePerfStore } from '../../store/perfStore';
 import { useMovement } from '../../hooks/useMovement';
 
 const layoutData = layoutDataRaw as StoreLayout;
+
+// Reusable vectors to avoid per-frame GC allocations
+const _camTargetPos = new THREE.Vector3();
+const _camTargetLook = new THREE.Vector3();
+const _lookDir = new THREE.Vector3();
 
 interface StoreSceneProps {
   setJoystickInputRef?: (fn: (x: number, y: number) => void) => void;
 }
 
 export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) => {
-  const { camera } = useThree();
-  const {
-    mode,
-    userPosition,
-    userRotation,
-    targetPosition,
-    targetLookAt
-  } = useCameraStore();
+  const { camera, gl } = useThree();
 
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const quality = useThemeStore((s) => s.quality);
+  const currentFloor = useFloorStore((s) => s.currentFloor);
+  const perfToggles = usePerfStore((s) => s.toggles);
 
   // Compute collision bounding boxes for all racks
   const racksBoundingBoxes = useMemo(() => {
@@ -78,15 +87,16 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
 
   // Frame update for walking & smooth rack-zoom camera transitions
   useFrame((_, delta) => {
-    if (mode === 'rack_view') {
-      if (targetPosition) {
-        const curPos = camera.position;
-        const targetPos = new THREE.Vector3(targetPosition[0], targetPosition[1], targetPosition[2]);
-        curPos.lerp(targetPos, 0.08);
+    const camState = useCameraStore.getState();
 
-        if (targetLookAt) {
-          const look = new THREE.Vector3(targetLookAt[0], targetLookAt[1], targetLookAt[2]);
-          camera.lookAt(look);
+    if (camState.mode === 'rack_view') {
+      if (camState.targetPosition) {
+        _camTargetPos.set(camState.targetPosition[0], camState.targetPosition[1], camState.targetPosition[2]);
+        camera.position.lerp(_camTargetPos, 0.08);
+
+        if (camState.targetLookAt) {
+          _camTargetLook.set(camState.targetLookAt[0], camState.targetLookAt[1], camState.targetLookAt[2]);
+          camera.lookAt(_camTargetLook);
         }
       }
       return;
@@ -95,10 +105,8 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
     // Walking mode
     updateMovement(delta, camera);
 
-    // Apply player position to camera with 3rd-person over-the-shoulder offset
-    // In our coordinate space: facing inward into the mall (towards -Z) has userRotation = 0.
-    // Camera is positioned behind the player (+Z relative to avatar when facing -Z).
-    const perspective = useCameraStore.getState().perspective;
+    // Read latest position/rotation after movement without subscribing React to them
+    const { userPosition, userRotation, targetPosition, perspective } = useCameraStore.getState();
     const isFirstPerson = perspective === 'first_person';
 
     const camBackOffset = isFirstPerson ? 0.05 : 2.1;
@@ -113,19 +121,19 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
     camera.position.set(camX, camY, camZ);
 
     if (!targetPosition) {
-      // Look forward towards the direction the avatar is facing
       const effectiveYaw = userRotation + freeLookYaw.current;
-      const pitchOffset = Math.sin(freeLookPitch.current) * 3 - (isFirstPerson ? 0.05 : 0.35);
-      const lookDir = new THREE.Vector3(
-        userPosition[0] - Math.sin(effectiveYaw) * 6,
-        userPosition[1] + pitchOffset,
-        userPosition[2] - Math.cos(effectiveYaw) * 6
+      const pitch = freeLookPitch.current;
+      const cosPitch = Math.cos(pitch);
+      const lookDist = 6;
+      _lookDir.set(
+        camX - Math.sin(effectiveYaw) * cosPitch * lookDist,
+        camY + Math.sin(pitch) * lookDist - (isFirstPerson ? 0.0 : 0.35),
+        camZ - Math.cos(effectiveYaw) * cosPitch * lookDist
       );
-      camera.lookAt(lookDir);
+      camera.lookAt(_lookDir);
     }
   });
 
-  // Map rack aisle to category name
   const aisleMap = useMemo(() => {
     return layoutData.aisles.reduce((acc, a) => {
       acc[a.id] = a;
@@ -133,34 +141,42 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
     }, {} as Record<string, any>);
   }, []);
 
-  // Double click on floor to walk there
-  const handleDoubleClick = (e: any) => {
-    e.stopPropagation();
-    if (e.point && mode !== 'rack_view') {
-      const clickX = Math.max(-13, Math.min(13, e.point.x));
-      const clickZ = Math.max(-9, Math.min(9, e.point.z));
-      useCameraStore.getState().setTargetNavigation([clickX, userPosition[1], clickZ]);
-    }
-  };
-
   return (
     <group
-      onPointerDown={(e) => handlePointerDown(e.clientX, e.clientY, e.button, window.innerWidth)}
-      onPointerMove={(e) => handlePointerMove(e.clientX, e.clientY, window.innerWidth, window.innerHeight)}
+      onPointerDown={(e) =>
+        handlePointerDown(
+          e.clientX,
+          e.clientY,
+          e.button,
+          gl.domElement,
+          (e.nativeEvent as PointerEvent | undefined)?.pointerType
+        )
+      }
+      onPointerMove={(e) =>
+        handlePointerMove(
+          e.clientX,
+          e.clientY,
+          window.innerWidth,
+          window.innerHeight,
+          e.movementX,
+          e.movementY
+        )
+      }
       onPointerUp={handlePointerUp}
       onWheel={(e) => handleWheel(e.deltaY, e.shiftKey, camera)}
-      onDoubleClick={handleDoubleClick}
       onContextMenu={(e: any) => e.nativeEvent?.preventDefault?.()}
     >
       {/* Photorealistic Commercial Retail Lighting & Environment */}
-      <Environment resolution={256}>
-        <group rotation={[-Math.PI / 4, -0.2, 0]}>
-          <Lightformer form="rect" intensity={1.5} color="#ffffff" scale={[10, 5, 1]} position={[0, 8, -5]} />
-          <Lightformer form="rect" intensity={1.0} color="#f8fafc" scale={[10, 5, 1]} position={[0, 8, 5]} />
-          <Lightformer form="circle" intensity={1.2} color="#fef3c7" scale={4} position={[-8, 6, 0]} />
-          <Lightformer form="circle" intensity={1.2} color="#e0f2fe" scale={4} position={[8, 6, 0]} />
-        </group>
-      </Environment>
+      {perfToggles.environment && quality !== 'low' && (
+        <Environment resolution={128}>
+          <group rotation={[-Math.PI / 4, -0.2, 0]}>
+            <Lightformer form="rect" intensity={1.5} color="#ffffff" scale={[10, 5, 1]} position={[0, 8, -5]} />
+            <Lightformer form="rect" intensity={1.0} color="#f8fafc" scale={[10, 5, 1]} position={[0, 8, 5]} />
+            <Lightformer form="circle" intensity={1.2} color="#fef3c7" scale={4} position={[-8, 6, 0]} />
+            <Lightformer form="circle" intensity={1.2} color="#e0f2fe" scale={4} position={[8, 6, 0]} />
+          </group>
+        </Environment>
+      )}
 
       <ambientLight
         intensity={currentTheme === 'festive' ? 0.65 : currentTheme === 'night' ? 0.3 : 0.5}
@@ -170,7 +186,7 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
         position={[4, 14, 4]}
         intensity={currentTheme === 'night' ? 0.5 : 1.1}
         color={currentTheme === 'festive' ? '#fef3c7' : '#ffffff'}
-        castShadow
+        castShadow={quality === 'high' && perfToggles.shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0001}
       />
@@ -199,8 +215,8 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
       {/* Prominent Central Grand Stairs & Escalator Bay (Dedicated Grand Atrium at the back) */}
       <CentralGrandStairs />
 
-      {/* Multi-Floor Department Showrooms (Fashion, Kids/Living, Tech) */}
-      <UpperFloorsShowrooms />
+      {/* Multi-Floor Department Showrooms: Lazy-loaded only when visiting upper floors */}
+      {currentFloor > 0 && <UpperFloorsShowrooms />}
 
       {/* Product Racks */}
       {layoutData.racks.map((rack) => {
@@ -218,6 +234,26 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
       {/* Perimeter Wall Shelves Filled with Grocery Items */}
       <PerimeterWallRacks />
 
+      {/* Instanced Shelf Products & Price Tags (Gondolas + Wall Racks in ~14 draw calls) */}
+      <InstancedShelfProducts />
+
+      {/* Realistic Supermarket Department Fixtures: Glass Freezers, Produce Bins, Billing Bays */}
+      <SupermarketFixtures />
+
+      {/* Downlight Pools on Floor Along Central Supermarket Aisles */}
+      {[-8, -2.5, 2.5, 8].map((lx) => (
+        <pointLight
+          key={`aisle-pool-${lx}`}
+          position={[lx, 4.4, 0]}
+          intensity={0.65}
+          distance={9}
+          color="#f8fafc"
+        />
+      ))}
+
+      {/* Post-Processing Effects (Subtle Bloom, Vignette) only mounted on High Quality */}
+      {quality === 'high' && perfToggles.postProcessing && <PostProcessingEffects />}
+
       {/* Visible Human Shopper Avatar Holding & Pushing Trolley */}
       <HumanShopperWithTrolley />
 
@@ -231,7 +267,16 @@ export const StoreScene: React.FC<StoreSceneProps> = ({ setJoystickInputRef }) =
       <PartnerAvatarMesh />
 
       {/* Autonomous Mall Crowd Shoppers (Browsing, Walking, Reaching & Picking Items) */}
-      <CrowdShoppers />
+      {perfToggles.npcs && <CrowdShoppers />}
+
+      {/* Dev Collision Overlay (F4 Toggle) */}
+      <DevCollisionOverlay />
+
+      {/* Center Reticle Raycaster for Pointer-Lock Interactivity */}
+      {perfToggles.hoverRaycast && <InteractionRaycaster />}
+
+      {/* Dev Performance Monitor (F3 Overlay) */}
+      <PerfMonitor />
 
       {/* Treasure Hunt Gift Boxes */}
       {treasures.map((t) => (

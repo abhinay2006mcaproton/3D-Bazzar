@@ -18,6 +18,7 @@ interface CameraState {
   turnBanking: number; // Torso banking angle when steering left/right
   mouseFollowEnabled: boolean; // True: Avatar automatically steers towards mouse pointer
   perspective: 'first_person' | 'third_person'; // 1st Person direct immersion vs 3rd Person avatar
+  hideHUD: boolean; // Immersive retail shopping view (one-key toggle 'H')
 
   setMode: (mode: CameraMode) => void;
   setUserPosition: (pos: [number, number, number]) => void;
@@ -25,6 +26,7 @@ interface CameraState {
   setHeadGaze: (yawDelta: number, pitchDelta: number, turnBanking: number) => void;
   toggleMouseFollow: () => void;
   togglePerspective: () => void;
+  toggleHideHUD: () => void;
   selectRack: (rack: Rack | null, shelfIndex?: number) => void;
   setTargetNavigation: (pos: [number, number, number], lookAt?: [number, number, number]) => void;
   clearTargetNavigation: () => void;
@@ -48,6 +50,7 @@ export const useCameraStore = create<CameraState>((set) => ({
   turnBanking: 0,
   mouseFollowEnabled: true, // Default to intuitive mouse pointer following
   perspective: 'first_person', // Default to 1st Person view with hands on trolley handle
+  hideHUD: false,
 
   setMode: (mode) => set({ mode }),
   setUserPosition: (userPosition) => set({ userPosition }),
@@ -55,6 +58,7 @@ export const useCameraStore = create<CameraState>((set) => ({
   setHeadGaze: (lookYawDelta, lookPitchDelta, turnBanking) => set({ lookYawDelta, lookPitchDelta, turnBanking }),
   toggleMouseFollow: () => set((state) => ({ mouseFollowEnabled: !state.mouseFollowEnabled })),
   togglePerspective: () => set((state) => ({ perspective: state.perspective === 'third_person' ? 'first_person' : 'third_person' })),
+  toggleHideHUD: () => set((state) => ({ hideHUD: !state.hideHUD })),
 
   selectRack: (rack, shelfIndex = 0) => {
     if (!rack) {

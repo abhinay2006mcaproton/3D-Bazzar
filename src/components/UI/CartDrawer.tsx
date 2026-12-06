@@ -76,7 +76,10 @@ export const CartDrawer: React.FC = () => {
                   {/* Realistic Thumbnail */}
                   <div className="w-14 h-16 rounded-lg bg-slate-950 border border-slate-700/80 p-0.5 flex items-center justify-center flex-shrink-0 shadow-inner overflow-hidden">
                     <img
-                      src={getProductImageUrl(product)}
+                      src={product.image || getProductImageUrl(product)}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = getProductImageUrl(product);
+                      }}
                       alt={product.name}
                       className="w-full h-full object-contain"
                     />

@@ -1,10 +1,13 @@
-import React from 'react';
-import { X, Flame, Clock, MapPin, Plus, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Flame, Clock, MapPin, Plus, Check, RotateCw } from 'lucide-react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
 import type { Product } from '../../types/store';
 import { getProductNutrition } from '../../utils/nutritionData';
 import { useCartStore } from '../../store/cartStore';
 import { formatINR } from '../../utils/format';
 import { getProductImageUrl } from '../../utils/productImages';
+import { ProductMesh } from '../Scene/ProductMesh';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -15,6 +18,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
   onClose
 }) => {
+  const [viewMode, setViewMode] = useState<'3d' | 'photo'>('3d');
   const addItem = useCartStore((s) => s.addItem);
   const cartItems = useCartStore((s) => s.items);
 
@@ -35,13 +39,36 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Top Product Hero */}
         <div className="flex gap-4 items-center pb-4 border-b border-slate-800">
-          <div className="w-24 h-28 rounded-xl overflow-hidden shadow-lg border border-slate-700 bg-slate-950 flex-shrink-0 p-1 flex items-center justify-center">
-            <img
-              src={getProductImageUrl(product)}
-              alt={product.name}
-              className="w-full h-full object-contain drop-shadow"
-            />
+          {/* Interactive 3D Packshot Rotator / Photo Container */}
+          <div className="w-32 h-36 rounded-xl overflow-hidden shadow-lg border border-slate-700 bg-slate-950 flex-shrink-0 flex items-center justify-center relative">
+            {viewMode === '3d' ? (
+              <Canvas camera={{ position: [0, 0.22, 0.72], fov: 42 }}>
+                <ambientLight intensity={1.1} />
+                <directionalLight position={[2, 4, 3]} intensity={1.3} />
+                <directionalLight position={[-2, 1, -2]} intensity={0.5} />
+                <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={2.5} />
+                <ProductMesh product={product} position={[0, -0.16, 0]} interactive={false} />
+              </Canvas>
+            ) : (
+              <img
+                src={product.image || getProductImageUrl(product)}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = getProductImageUrl(product);
+                }}
+                alt={product.name}
+                className="w-full h-full object-contain p-2 drop-shadow"
+              />
+            )}
+            {/* View Mode Toggle Pill */}
+            <button
+              onClick={() => setViewMode(viewMode === '3d' ? 'photo' : '3d')}
+              className="absolute bottom-1 right-1 bg-slate-800/90 hover:bg-slate-700 text-[9px] text-emerald-400 font-bold px-1.5 py-0.5 rounded border border-slate-600 transition flex items-center gap-1 shadow"
+            >
+              <RotateCw className="w-2.5 h-2.5" />
+              <span>{viewMode === '3d' ? '3D Rotate' : 'Photo'}</span>
+            </button>
           </div>
+
           <div>
             <div className="flex items-center gap-2 mb-1">
               {/* Indian Green Veg-Dot Badge */}
@@ -64,6 +91,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {product.name}
             </h3>
             <div className="text-xs text-slate-400 mt-1">Pack Net Weight: {product.weight}</div>
+            {product.ean && (
+              <div className="text-[10px] text-slate-500 font-mono mt-0.5">EAN: {product.ean}</div>
+            )}
           </div>
         </div>
 
@@ -101,41 +131,44 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
           <div className="flex items-center gap-4 text-slate-400 pt-1 border-t border-slate-800/60">
             <div className="flex items-center gap-1">
-              <Clock className="w-3 h-3 text-slate-500" />
+              <Clock className="w-3 h-3 text-emerald-400" />
               <span>Shelf Life: {nutrition.shelfLife}</span>
             </div>
             <div className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-slate-500" />
+              <MapPin className="w-3 h-3 text-sky-400" />
               <span>Origin: {nutrition.origin}</span>
             </div>
           </div>
         </div>
 
-        {/* Bottom Price & Add Action */}
-        <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between">
+        {/* Action Bottom Bar */}
+        <div className="mt-6 flex items-center justify-between">
           <div>
-            <div className="text-lg font-black text-emerald-400">
-              {formatINR(product.price)}
+            <div className="text-xs text-slate-400">Special Bazaar Price</div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-black text-emerald-400">
+                {formatINR(product.price)}
+              </span>
+              {product.mrp > product.price && (
+                <span className="text-sm line-through text-slate-500">
+                  {formatINR(product.mrp)}
+                </span>
+              )}
             </div>
-            {product.mrp > product.price && (
-              <div className="text-xs line-through text-slate-500">
-                MRP: {formatINR(product.mrp)}
-              </div>
-            )}
           </div>
 
           <button
             onClick={() => addItem(product.id, 'You')}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-lg ${
+            className={`flex items-center gap-2 font-bold px-5 py-2.5 rounded-xl transition text-sm shadow-lg ${
               inCart
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
                 : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
             }`}
           >
             {inCart ? (
               <>
                 <Check className="w-4 h-4" />
-                <span>Added ({inCart.qty} in trolley)</span>
+                <span>Added ({inCart.qty})</span>
               </>
             ) : (
               <>

@@ -1,11 +1,15 @@
 // Indian Supermarket P.A. Voice Synthesizer & Mall Audio Announcements
 
+import { soundFX } from './soundFX';
+
 const ANNOUNCEMENTS = [
   "Attention shoppers, welcome to Bazaar 3D Mega Mart! Special festive discounts on Daily Staples and Atta on Floor G.",
   "Looking for ethnic sarees, kurtis or men's kurta pajamas? Visit our Fashion Department on Floor 1.",
   "Check out the Kids and Toy zone on Floor 2 for educational board games and remote control cars.",
   "Flash deal at the Electronics Island on Floor 3: Flat 20% cashback on wireless audio and smartwatches!",
-  "Take advantage of free home delivery on all supermarket baskets placed today."
+  "Take advantage of free home delivery on all supermarket baskets placed today.",
+  "Please keep children close and watch your step while using the escalators.",
+  "Fresh batch of warm bakery items and daily breads just arrived in Aisle 4."
 ];
 
 class StorePublicAddress {
@@ -19,8 +23,8 @@ class StorePublicAddress {
     }
   }
 
-  // Speak a custom announcement with polite store chime
-  announce(text?: string) {
+  // Speak a custom announcement with polite supermarket two-tone chime
+  async announce(text?: string) {
     if (!this.synth) this.init();
     if (!this.synth) return;
 
@@ -28,6 +32,8 @@ class StorePublicAddress {
 
     try {
       this.synth.cancel(); // Clear any ongoing speech
+      await soundFX.playPAChime(); // Play the warm retail chime first
+
       const utterance = new SpeechSynthesisUtterance(message);
       utterance.rate = 0.95; // Friendly cadence
       utterance.pitch = 1.05;

@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HelpCircle, X, ChevronRight } from 'lucide-react';
+import { useInteractionStore } from '../../store/interactionStore';
 
 export const TutorialModal: React.FC = () => {
   const [step, setStep] = useState(0);
   const [isOpen, setIsOpen] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      useInteractionStore.getState().releasePointerLock();
+    }
+  }, [isOpen]);
 
   const steps = [
     {

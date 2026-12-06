@@ -10,7 +10,21 @@
     "imageColor": "#b45309",
     "badge": "15% OFF",
     "inStock": true,
-    "tags": ["atta", "flour", "wheat", "staples", "roti"]
+    "tags": [
+      "atta",
+      "flour",
+      "wheat",
+      "staples",
+      "roti"
+    ],
+    "ean": "8901030022212",
+    "image": "/products/prod_1.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 26,
+      "h": 38,
+      "d": 12
+    }
   },
   {
     "id": "prod_2",
@@ -23,7 +37,20 @@
     "imageColor": "#eab308",
     "badge": "Hot Deal",
     "inStock": true,
-    "tags": ["oil", "cooking oil", "sunflower", "fortune"]
+    "tags": [
+      "oil",
+      "cooking oil",
+      "sunflower",
+      "fortune"
+    ],
+    "ean": "8906007280124",
+    "image": "/products/prod_2.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 9,
+      "h": 28,
+      "d": 9
+    }
   },
   {
     "id": "prod_3",
@@ -36,7 +63,21 @@
     "imageColor": "#f59e0b",
     "badge": "Unpolished",
     "inStock": true,
-    "tags": ["dal", "toor dal", "pulses", "protein", "tata"]
+    "tags": [
+      "dal",
+      "toor dal",
+      "pulses",
+      "protein",
+      "tata"
+    ],
+    "ean": "8901058852331",
+    "image": "/products/prod_3.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 16,
+      "h": 22,
+      "d": 6
+    }
   },
   {
     "id": "prod_4",
@@ -49,7 +90,20 @@
     "imageColor": "#15803d",
     "badge": "Save ₹90",
     "inStock": true,
-    "tags": ["rice", "basmati", "biryani", "chawal"]
+    "tags": [
+      "rice",
+      "basmati",
+      "biryani",
+      "chawal"
+    ],
+    "ean": "8901144001021",
+    "image": "/products/prod_4.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 24,
+      "h": 36,
+      "d": 10
+    }
   },
   {
     "id": "prod_5",
@@ -62,7 +116,20 @@
     "imageColor": "#854d0e",
     "badge": "Popular",
     "inStock": true,
-    "tags": ["chai", "tea", "beverages", "tata"]
+    "tags": [
+      "chai",
+      "tea",
+      "beverages",
+      "tata"
+    ],
+    "ean": "8901058002019",
+    "image": "/products/prod_5.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 12,
+      "h": 19,
+      "d": 7
+    }
   },
   {
     "id": "prod_6",
@@ -75,7 +142,20 @@
     "imageColor": "#78350f",
     "badge": "Bestseller",
     "inStock": true,
-    "tags": ["coffee", "instant coffee", "bru", "hot drink"]
+    "tags": [
+      "coffee",
+      "instant coffee",
+      "bru",
+      "hot drink"
+    ],
+    "ean": "8901030030118",
+    "image": "/products/prod_6.webp",
+    "shape": "jar",
+    "dimensions": {
+      "w": 7.5,
+      "h": 14,
+      "d": 7.5
+    }
   },
   {
     "id": "prod_7",
@@ -88,7 +168,20 @@
     "imageColor": "#d97706",
     "badge": "Family Pack",
     "inStock": true,
-    "tags": ["biscuits", "parle-g", "chai snack", "glucose"]
+    "tags": [
+      "biscuits",
+      "parle-g",
+      "chai snack",
+      "glucose"
+    ],
+    "ean": "8901719101014",
+    "image": "/products/prod_7.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 18,
+      "h": 11,
+      "d": 8
+    }
   },
   {
     "id": "prod_8",
@@ -101,7 +194,20 @@
     "imageColor": "#ca8a04",
     "badge": "18% OFF",
     "inStock": true,
-    "tags": ["cookies", "good day", "cashew", "britannia"]
+    "tags": [
+      "cookies",
+      "good day",
+      "cashew",
+      "britannia"
+    ],
+    "ean": "8901063010115",
+    "image": "/products/prod_8.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 16,
+      "h": 10,
+      "d": 7
+    }
   },
   {
     "id": "prod_9",
@@ -114,7 +220,20 @@
     "imageColor": "#ea580c",
     "badge": "Crunchy",
     "inStock": true,
-    "tags": ["namkeen", "bhujia", "haldiram", "sev"]
+    "tags": [
+      "namkeen",
+      "bhujia",
+      "haldiram",
+      "sev"
+    ],
+    "ean": "8904063201017",
+    "image": "/products/prod_9.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 18,
+      "h": 24,
+      "d": 6
+    }
   },
   {
     "id": "prod_10",
@@ -127,7 +246,20 @@
     "imageColor": "#dc2626",
     "badge": "Mega Saver",
     "inStock": true,
-    "tags": ["maggi", "noodles", "instant", "snack"]
+    "tags": [
+      "maggi",
+      "noodles",
+      "instant",
+      "snack"
+    ],
+    "ean": "8901058860015",
+    "image": "/products/prod_10.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 22,
+      "h": 26,
+      "d": 10
+    }
   },
   {
     "id": "prod_11",
@@ -140,7 +272,20 @@
     "imageColor": "#991b1b",
     "badge": "Aromatic",
     "inStock": true,
-    "tags": ["masala", "spices", "garam masala", "everest"]
+    "tags": [
+      "masala",
+      "spices",
+      "garam masala",
+      "everest"
+    ],
+    "ean": "8901178101018",
+    "image": "/products/prod_11.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 8.5,
+      "h": 12.5,
+      "d": 3.5
+    }
   },
   {
     "id": "prod_12",
@@ -153,7 +298,20 @@
     "imageColor": "#eab308",
     "badge": "Pure",
     "inStock": true,
-    "tags": ["haldi", "turmeric", "spices", "catch"]
+    "tags": [
+      "haldi",
+      "turmeric",
+      "spices",
+      "catch"
+    ],
+    "ean": "8906012670019",
+    "image": "/products/prod_12.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 9.5,
+      "h": 14,
+      "d": 4
+    }
   },
   {
     "id": "prod_13",
@@ -166,7 +324,20 @@
     "imageColor": "#ca8a04",
     "badge": "Pure Mustard",
     "inStock": true,
-    "tags": ["mustard oil", "sarson", "cooking oil", "dhara"]
+    "tags": [
+      "mustard oil",
+      "sarson",
+      "cooking oil",
+      "dhara"
+    ],
+    "ean": "8901030018116",
+    "image": "/products/prod_13.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 9,
+      "h": 27,
+      "d": 9
+    }
   },
   {
     "id": "prod_14",
@@ -179,7 +350,20 @@
     "imageColor": "#0284c7",
     "badge": "Essential",
     "inStock": true,
-    "tags": ["salt", "namak", "tata salt", "iodised"]
+    "tags": [
+      "salt",
+      "namak",
+      "tata salt",
+      "iodised"
+    ],
+    "ean": "8901058850016",
+    "image": "/products/prod_14.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 14,
+      "h": 20,
+      "d": 5
+    }
   },
   {
     "id": "prod_15",
@@ -192,7 +376,20 @@
     "imageColor": "#0d9488",
     "badge": "Sulphur-free",
     "inStock": true,
-    "tags": ["sugar", "chini", "sweet", "madhur"]
+    "tags": [
+      "sugar",
+      "chini",
+      "sweet",
+      "madhur"
+    ],
+    "ean": "8906001020054",
+    "image": "/products/prod_15.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 24,
+      "h": 34,
+      "d": 10
+    }
   },
   {
     "id": "prod_16",
@@ -205,7 +402,20 @@
     "imageColor": "#2563eb",
     "badge": "Fresh",
     "inStock": true,
-    "tags": ["milk", "amul", "dairy", "taaza"]
+    "tags": [
+      "milk",
+      "amul",
+      "dairy",
+      "taaza"
+    ],
+    "ean": "8901262010018",
+    "image": "/products/prod_16.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 7.5,
+      "h": 20,
+      "d": 7.5
+    }
   },
   {
     "id": "prod_17",
@@ -218,7 +428,20 @@
     "imageColor": "#facc15",
     "badge": "Utterly Delicious",
     "inStock": true,
-    "tags": ["butter", "makhan", "amul", "dairy"]
+    "tags": [
+      "butter",
+      "makhan",
+      "amul",
+      "dairy"
+    ],
+    "ean": "8901262020017",
+    "image": "/products/prod_17.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 13,
+      "h": 7,
+      "d": 5.5
+    }
   },
   {
     "id": "prod_18",
@@ -231,7 +454,20 @@
     "imageColor": "#0284c7",
     "badge": "Rich",
     "inStock": true,
-    "tags": ["paneer", "cottage cheese", "dairy", "mother dairy"]
+    "tags": [
+      "paneer",
+      "cottage cheese",
+      "dairy",
+      "mother dairy"
+    ],
+    "ean": "8901262030016",
+    "image": "/products/prod_18.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 11,
+      "h": 11,
+      "d": 3
+    }
   },
   {
     "id": "prod_19",
@@ -244,7 +480,20 @@
     "imageColor": "#0369a1",
     "badge": "High Protein",
     "inStock": true,
-    "tags": ["yogurt", "curd", "dahi", "greek yogurt"]
+    "tags": [
+      "yogurt",
+      "curd",
+      "dahi",
+      "greek yogurt"
+    ],
+    "ean": "8906087110019",
+    "image": "/products/prod_19.webp",
+    "shape": "jar",
+    "dimensions": {
+      "w": 10,
+      "h": 9,
+      "d": 10
+    }
   },
   {
     "id": "prod_20",
@@ -257,7 +506,20 @@
     "imageColor": "#1d4ed8",
     "badge": "Save ₹80",
     "inStock": true,
-    "tags": ["detergent", "surf excel", "washing", "laundry"]
+    "tags": [
+      "detergent",
+      "surf excel",
+      "washing",
+      "laundry"
+    ],
+    "ean": "8901030060016",
+    "image": "/products/prod_20.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 20,
+      "h": 28,
+      "d": 8
+    }
   },
   {
     "id": "prod_21",
@@ -270,7 +532,20 @@
     "imageColor": "#16a34a",
     "badge": "Lemon Power",
     "inStock": true,
-    "tags": ["dishwash", "vim", "bartan", "cleaning"]
+    "tags": [
+      "dishwash",
+      "vim",
+      "bartan",
+      "cleaning"
+    ],
+    "ean": "8901030070015",
+    "image": "/products/prod_21.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 9,
+      "h": 26,
+      "d": 6
+    }
   },
   {
     "id": "prod_22",
@@ -283,7 +558,19 @@
     "imageColor": "#be123c",
     "badge": "10x Max Clean",
     "inStock": true,
-    "tags": ["harpic", "toilet cleaner", "hygiene"]
+    "tags": [
+      "harpic",
+      "toilet cleaner",
+      "hygiene"
+    ],
+    "ean": "8901030080014",
+    "image": "/products/prod_22.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 10,
+      "h": 28,
+      "d": 6
+    }
   },
   {
     "id": "prod_23",
@@ -296,7 +583,20 @@
     "imageColor": "#f97316",
     "badge": "Value Pack",
     "inStock": true,
-    "tags": ["lizol", "floor cleaner", "citrus", "cleaning"]
+    "tags": [
+      "lizol",
+      "floor cleaner",
+      "citrus",
+      "cleaning"
+    ],
+    "ean": "8901030090013",
+    "image": "/products/prod_23.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 14,
+      "h": 30,
+      "d": 9
+    }
   },
   {
     "id": "prod_24",
@@ -309,7 +609,20 @@
     "imageColor": "#15803d",
     "badge": "Germ Shield",
     "inStock": true,
-    "tags": ["soap", "dettol", "bath", "hygiene"]
+    "tags": [
+      "soap",
+      "dettol",
+      "bath",
+      "hygiene"
+    ],
+    "ean": "8901396010015",
+    "image": "/products/prod_24.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 14,
+      "h": 8.5,
+      "d": 4.5
+    }
   },
   {
     "id": "prod_25",
@@ -322,7 +635,20 @@
     "imageColor": "#dc2626",
     "badge": "Twin Saver",
     "inStock": true,
-    "tags": ["toothpaste", "colgate", "dental", "oral care"]
+    "tags": [
+      "toothpaste",
+      "colgate",
+      "dental",
+      "oral care"
+    ],
+    "ean": "8901314010018",
+    "image": "/products/prod_25.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 21,
+      "h": 5,
+      "d": 4.5
+    }
   },
   {
     "id": "prod_26",
@@ -335,7 +661,20 @@
     "imageColor": "#0284c7",
     "badge": "Menthol Fresh",
     "inStock": true,
-    "tags": ["shampoo", "head and shoulders", "hair", "anti dandruff"]
+    "tags": [
+      "shampoo",
+      "head and shoulders",
+      "hair",
+      "anti dandruff"
+    ],
+    "ean": "8901030130016",
+    "image": "/products/prod_26.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 9,
+      "h": 24,
+      "d": 5.5
+    }
   },
   {
     "id": "prod_27",
@@ -348,7 +687,20 @@
     "imageColor": "#2563eb",
     "badge": "22% OFF",
     "inStock": true,
-    "tags": ["nivea", "cream", "moisturizer", "skin care"]
+    "tags": [
+      "nivea",
+      "cream",
+      "moisturizer",
+      "skin care"
+    ],
+    "ean": "8901030140015",
+    "image": "/products/prod_27.webp",
+    "shape": "jar",
+    "dimensions": {
+      "w": 9.5,
+      "h": 6.5,
+      "d": 9.5
+    }
   },
   {
     "id": "prod_28",
@@ -361,7 +713,20 @@
     "imageColor": "#dc2626",
     "badge": "Fresh Pick",
     "inStock": true,
-    "tags": ["apple", "seb", "fruits", "shimla"]
+    "tags": [
+      "apple",
+      "seb",
+      "fruits",
+      "shimla"
+    ],
+    "ean": "8908001010011",
+    "image": "/products/prod_28.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 22,
+      "h": 12,
+      "d": 16
+    }
   },
   {
     "id": "prod_29",
@@ -374,7 +739,20 @@
     "imageColor": "#eab308",
     "badge": "Daily Fresh",
     "inStock": true,
-    "tags": ["banana", "kela", "fruits", "energy"]
+    "tags": [
+      "banana",
+      "kela",
+      "fruits",
+      "energy"
+    ],
+    "ean": "8908001020010",
+    "image": "/products/prod_29.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 20,
+      "h": 12,
+      "d": 14
+    }
   },
   {
     "id": "prod_30",
@@ -387,7 +765,20 @@
     "imageColor": "#9333ea",
     "badge": "Farm Direct",
     "inStock": true,
-    "tags": ["onion", "pyaz", "vegetables", "cooking"]
+    "tags": [
+      "onion",
+      "pyaz",
+      "vegetables",
+      "cooking"
+    ],
+    "ean": "8908001030019",
+    "image": "/products/prod_30.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 22,
+      "h": 16,
+      "d": 18
+    }
   },
   {
     "id": "prod_31",
@@ -400,7 +791,20 @@
     "imageColor": "#b45309",
     "badge": "Value Bag",
     "inStock": true,
-    "tags": ["potato", "aloo", "vegetables", "agra"]
+    "tags": [
+      "potato",
+      "aloo",
+      "vegetables",
+      "agra"
+    ],
+    "ean": "8908001040018",
+    "image": "/products/prod_31.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 24,
+      "h": 16,
+      "d": 18
+    }
   },
   {
     "id": "prod_32",
@@ -413,7 +817,20 @@
     "imageColor": "#ef4444",
     "badge": "Juicy",
     "inStock": true,
-    "tags": ["tomato", "tamatar", "vegetables", "salad"]
+    "tags": [
+      "tomato",
+      "tamatar",
+      "vegetables",
+      "salad"
+    ],
+    "ean": "8908001050017",
+    "image": "/products/prod_32.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 20,
+      "h": 12,
+      "d": 16
+    }
   },
   {
     "id": "prod_33",
@@ -426,7 +843,20 @@
     "imageColor": "#b91c1c",
     "badge": "Rich Color",
     "inStock": true,
-    "tags": ["mirch", "chilli", "mdh", "spices"]
+    "tags": [
+      "mirch",
+      "chilli",
+      "mdh",
+      "spices"
+    ],
+    "ean": "8901117101017",
+    "image": "/products/prod_33.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 8.5,
+      "h": 12.5,
+      "d": 3.5
+    }
   },
   {
     "id": "prod_34",
@@ -439,7 +869,20 @@
     "imageColor": "#eab308",
     "badge": "100% Organic",
     "inStock": true,
-    "tags": ["moong dal", "dal", "organic", "healthy"]
+    "tags": [
+      "moong dal",
+      "dal",
+      "organic",
+      "healthy"
+    ],
+    "ean": "8904083500213",
+    "image": "/products/prod_34.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 16,
+      "h": 22,
+      "d": 6
+    }
   },
   {
     "id": "prod_35",
@@ -452,7 +895,20 @@
     "imageColor": "#ca8a04",
     "badge": "Breakfast Hit",
     "inStock": true,
-    "tags": ["corn flakes", "breakfast", "cereal", "kelloggs"]
+    "tags": [
+      "corn flakes",
+      "breakfast",
+      "cereal",
+      "kelloggs"
+    ],
+    "ean": "8901499010115",
+    "image": "/products/prod_35.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 20,
+      "h": 29,
+      "d": 9
+    }
   },
   {
     "id": "prod_36",
@@ -465,7 +921,20 @@
     "imageColor": "#f59e0b",
     "badge": "Heart Friendly",
     "inStock": true,
-    "tags": ["saffola", "cooking oil", "healthy", "jar"]
+    "tags": [
+      "saffola",
+      "cooking oil",
+      "healthy",
+      "jar"
+    ],
+    "ean": "8901088001016",
+    "image": "/products/prod_36.webp",
+    "shape": "jar",
+    "dimensions": {
+      "w": 18,
+      "h": 32,
+      "d": 14
+    }
   },
   {
     "id": "prod_37",
@@ -478,7 +947,20 @@
     "imageColor": "#78350f",
     "badge": "Tanya Shakti",
     "inStock": true,
-    "tags": ["bournvita", "health drink", "cadbury", "chocolate"]
+    "tags": [
+      "bournvita",
+      "health drink",
+      "cadbury",
+      "chocolate"
+    ],
+    "ean": "8901233020014",
+    "image": "/products/prod_37.webp",
+    "shape": "jar",
+    "dimensions": {
+      "w": 11,
+      "h": 21,
+      "d": 11
+    }
   },
   {
     "id": "prod_38",
@@ -491,7 +973,20 @@
     "imageColor": "#dc2626",
     "badge": "BOGO Offer",
     "inStock": true,
-    "tags": ["ketchup", "sauce", "kissan", "tomato sauce"]
+    "tags": [
+      "ketchup",
+      "sauce",
+      "kissan",
+      "tomato sauce"
+    ],
+    "ean": "8901030040117",
+    "image": "/products/prod_38.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 9,
+      "h": 27,
+      "d": 8
+    }
   },
   {
     "id": "prod_39",
@@ -504,7 +999,20 @@
     "imageColor": "#0284c7",
     "badge": "Long Fragrance",
     "inStock": true,
-    "tags": ["comfort", "fabric conditioner", "laundry", "softener"]
+    "tags": [
+      "comfort",
+      "fabric conditioner",
+      "laundry",
+      "softener"
+    ],
+    "ean": "8901030100019",
+    "image": "/products/prod_39.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 11,
+      "h": 26,
+      "d": 7
+    }
   },
   {
     "id": "prod_40",
@@ -517,7 +1025,20 @@
     "imageColor": "#f59e0b",
     "badge": "4+1 Free",
     "inStock": true,
-    "tags": ["soap", "santoor", "sandal", "turmeric"]
+    "tags": [
+      "soap",
+      "santoor",
+      "sandal",
+      "turmeric"
+    ],
+    "ean": "8901088010018",
+    "image": "/products/prod_40.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 15,
+      "h": 9,
+      "d": 5
+    }
   },
   {
     "id": "prod_41",
@@ -530,7 +1051,20 @@
     "imageColor": "#ea580c",
     "badge": "No Added Preservatives",
     "inStock": true,
-    "tags": ["juice", "real juice", "fruit juice", "mixed fruit"]
+    "tags": [
+      "juice",
+      "real juice",
+      "fruit juice",
+      "mixed fruit"
+    ],
+    "ean": "8901207010126",
+    "image": "/products/prod_41.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 7.5,
+      "h": 21,
+      "d": 7.5
+    }
   },
   {
     "id": "prod_42",
@@ -543,7 +1077,20 @@
     "imageColor": "#15803d",
     "badge": "Spicy Hit",
     "inStock": true,
-    "tags": ["lays", "chips", "namkeen", "magic masala"]
+    "tags": [
+      "lays",
+      "chips",
+      "namkeen",
+      "magic masala"
+    ],
+    "ean": "8901491101019",
+    "image": "/products/prod_42.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 17,
+      "h": 24,
+      "d": 7
+    }
   },
   {
     "id": "prod_43",
@@ -556,7 +1103,19 @@
     "imageColor": "#ea580c",
     "badge": "Crunchy",
     "inStock": true,
-    "tags": ["kurkure", "snack", "tedha hai par mera hai"]
+    "tags": [
+      "kurkure",
+      "snack",
+      "tedha hai par mera hai"
+    ],
+    "ean": "8901491102016",
+    "image": "/products/prod_43.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 16,
+      "h": 23,
+      "d": 6
+    }
   },
   {
     "id": "prod_44",
@@ -569,7 +1128,20 @@
     "imageColor": "#b91c1c",
     "badge": "Ayurvedic Protection",
     "inStock": true,
-    "tags": ["dabur red", "toothpaste", "ayurvedic", "dant manjan"]
+    "tags": [
+      "dabur red",
+      "toothpaste",
+      "ayurvedic",
+      "dant manjan"
+    ],
+    "ean": "8901207030018",
+    "image": "/products/prod_44.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 20,
+      "h": 5,
+      "d": 4
+    }
   },
   {
     "id": "prod_45",
@@ -582,7 +1154,20 @@
     "imageColor": "#059669",
     "badge": "Refreshing",
     "inStock": true,
-    "tags": ["chaas", "buttermilk", "amul", "masti"]
+    "tags": [
+      "chaas",
+      "buttermilk",
+      "amul",
+      "masti"
+    ],
+    "ean": "8901262040015",
+    "image": "/products/prod_45.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 7.5,
+      "h": 19,
+      "d": 7.5
+    }
   },
   {
     "id": "prod_46",
@@ -595,7 +1180,20 @@
     "imageColor": "#eab308",
     "badge": "Crispy Ready",
     "inStock": true,
-    "tags": ["frozen", "french fries", "mccain", "potatoes"]
+    "tags": [
+      "frozen",
+      "french fries",
+      "mccain",
+      "potatoes"
+    ],
+    "ean": "8906015500016",
+    "image": "/products/prod_46.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 18,
+      "h": 22,
+      "d": 6
+    }
   },
   {
     "id": "prod_47",
@@ -608,7 +1206,20 @@
     "imageColor": "#78350f",
     "badge": "Sweet Festival",
     "inStock": true,
-    "tags": ["gulab jamun", "sweets", "mithai", "haldiram"]
+    "tags": [
+      "gulab jamun",
+      "sweets",
+      "mithai",
+      "haldiram"
+    ],
+    "ean": "8904063202014",
+    "image": "/products/prod_47.webp",
+    "shape": "can",
+    "dimensions": {
+      "w": 11,
+      "h": 13,
+      "d": 11
+    }
   },
   {
     "id": "prod_48",
@@ -621,7 +1232,20 @@
     "imageColor": "#dc2626",
     "badge": "Mosquito Shield",
     "inStock": true,
-    "tags": ["repellent", "mosquito", "good knight", "home"]
+    "tags": [
+      "repellent",
+      "mosquito",
+      "good knight",
+      "home"
+    ],
+    "ean": "8901023010012",
+    "image": "/products/prod_48.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 11,
+      "h": 9,
+      "d": 5
+    }
   },
   {
     "id": "prod_49",
@@ -634,7 +1258,20 @@
     "imageColor": "#b45309",
     "badge": "52% Protein",
     "inStock": true,
-    "tags": ["soya chunks", "nutrela", "protein", "healthy"]
+    "tags": [
+      "soya chunks",
+      "nutrela",
+      "protein",
+      "healthy"
+    ],
+    "ean": "8901233010411",
+    "image": "/products/prod_49.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 18,
+      "h": 24,
+      "d": 7
+    }
   },
   {
     "id": "prod_50",
@@ -647,7 +1284,20 @@
     "imageColor": "#be123c",
     "badge": "Summer Classic",
     "inStock": true,
-    "tags": ["rooh afza", "sharbat", "syrup", "drink"]
+    "tags": [
+      "rooh afza",
+      "sharbat",
+      "syrup",
+      "drink"
+    ],
+    "ean": "8901207020019",
+    "image": "/products/prod_50.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 8.5,
+      "h": 29,
+      "d": 8.5
+    }
   },
   {
     "id": "prod_51",
@@ -660,7 +1310,20 @@
     "imageColor": "#0284c7",
     "badge": "Heart Health",
     "inStock": true,
-    "tags": ["oats", "breakfast", "quaker", "wholegrain"]
+    "tags": [
+      "oats",
+      "breakfast",
+      "quaker",
+      "wholegrain"
+    ],
+    "ean": "8901491101828",
+    "image": "/products/prod_51.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 16,
+      "h": 23,
+      "d": 8
+    }
   },
   {
     "id": "prod_52",
@@ -673,7 +1336,20 @@
     "imageColor": "#15803d",
     "badge": "Stain Removal",
     "inStock": true,
-    "tags": ["ariel", "detergent", "laundry", "top load"]
+    "tags": [
+      "ariel",
+      "detergent",
+      "laundry",
+      "top load"
+    ],
+    "ean": "8901030110018",
+    "image": "/products/prod_52.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 20,
+      "h": 28,
+      "d": 8
+    }
   },
   {
     "id": "prod_53",
@@ -686,7 +1362,20 @@
     "imageColor": "#f59e0b",
     "badge": "Seasonal King",
     "inStock": false,
-    "tags": ["mango", "aam", "alphonso", "ratnagiri"]
+    "tags": [
+      "mango",
+      "aam",
+      "alphonso",
+      "ratnagiri"
+    ],
+    "ean": "8908001060016",
+    "image": "/products/prod_53.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 26,
+      "h": 12,
+      "d": 18
+    }
   },
   {
     "id": "prod_54",
@@ -699,7 +1388,20 @@
     "imageColor": "#15803d",
     "badge": "Crisp",
     "inStock": true,
-    "tags": ["capsicum", "shimla mirch", "vegetables", "salad"]
+    "tags": [
+      "capsicum",
+      "shimla mirch",
+      "vegetables",
+      "salad"
+    ],
+    "ean": "8908001070015",
+    "image": "/products/prod_54.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 18,
+      "h": 10,
+      "d": 14
+    }
   },
   {
     "id": "prod_55",
@@ -712,7 +1414,20 @@
     "imageColor": "#eab308",
     "badge": "Pure Cow Ghee",
     "inStock": true,
-    "tags": ["ghee", "desi ghee", "patanjali", "cooking"]
+    "tags": [
+      "ghee",
+      "desi ghee",
+      "patanjali",
+      "cooking"
+    ],
+    "ean": "8904109403018",
+    "image": "/products/prod_55.webp",
+    "shape": "carton",
+    "dimensions": {
+      "w": 9,
+      "h": 19,
+      "d": 9
+    }
   },
   {
     "id": "prod_56",
@@ -725,7 +1440,20 @@
     "imageColor": "#451a03",
     "badge": "Molten Choco",
     "inStock": true,
-    "tags": ["dark fantasy", "cookies", "chocolate", "sunfeast"]
+    "tags": [
+      "dark fantasy",
+      "cookies",
+      "chocolate",
+      "sunfeast"
+    ],
+    "ean": "8901725121013",
+    "image": "/products/prod_56.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 18,
+      "h": 10,
+      "d": 6
+    }
   },
   {
     "id": "prod_57",
@@ -738,7 +1466,20 @@
     "imageColor": "#d97706",
     "badge": "Childhood Memories",
     "inStock": true,
-    "tags": ["paper boat", "aamras", "juice", "mango"]
+    "tags": [
+      "paper boat",
+      "aamras",
+      "juice",
+      "mango"
+    ],
+    "ean": "8906080280016",
+    "image": "/products/prod_57.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 16,
+      "h": 18,
+      "d": 10
+    }
   },
   {
     "id": "prod_58",
@@ -751,7 +1492,20 @@
     "imageColor": "#b91c1c",
     "badge": "Instant Warmth",
     "inStock": true,
-    "tags": ["soup", "knorr", "hot and sour", "instant"]
+    "tags": [
+      "soup",
+      "knorr",
+      "hot and sour",
+      "instant"
+    ],
+    "ean": "8901030050116",
+    "image": "/products/prod_58.webp",
+    "shape": "pouch",
+    "dimensions": {
+      "w": 13,
+      "h": 17,
+      "d": 3
+    }
   },
   {
     "id": "prod_59",
@@ -764,7 +1518,20 @@
     "imageColor": "#0891b2",
     "badge": "Wings Protection",
     "inStock": true,
-    "tags": ["whisper", "sanitary pads", "hygiene", "personal care"]
+    "tags": [
+      "whisper",
+      "sanitary pads",
+      "hygiene",
+      "personal care"
+    ],
+    "ean": "8901030150014",
+    "image": "/products/prod_59.webp",
+    "shape": "box",
+    "dimensions": {
+      "w": 16,
+      "h": 20,
+      "d": 8
+    }
   },
   {
     "id": "prod_60",
@@ -777,6 +1544,19 @@
     "imageColor": "#0284c7",
     "badge": "Shine Booster",
     "inStock": true,
-    "tags": ["colin", "glass cleaner", "sparkle", "mirror"]
+    "tags": [
+      "colin",
+      "glass cleaner",
+      "sparkle",
+      "mirror"
+    ],
+    "ean": "8901030120017",
+    "image": "/products/prod_60.webp",
+    "shape": "bottle",
+    "dimensions": {
+      "w": 10,
+      "h": 27,
+      "d": 6
+    }
   }
 ]
