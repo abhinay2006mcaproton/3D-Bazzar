@@ -25,6 +25,9 @@ interface CartState {
   addMultipleItems: (productIds: string[], addedBy?: string) => void;
   removeItem: (productId: string) => void;
   updateQty: (productId: string, delta: number) => void;
+  applyRemoteCartAdd: (productId: string, addedBy: string) => void;
+  applyRemoteUpdateQty: (productId: string, delta: number) => void;
+  applyRemoteRemove: (productId: string) => void;
   clearCart: () => void;
   setIsOpen: (isOpen: boolean) => void;
   clearFlyingProduct: () => void;
@@ -97,12 +100,14 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   removeItem: (productId) => {
+    liveSync.broadcastRemove(productId);
     set((state) => ({
       items: state.items.filter((item) => item.productId !== productId)
     }));
   },
 
   updateQty: (productId, delta) => {
+    liveSync.broadcastUpdateQty(productId, delta);
     set((state) => {
       const existing = state.items.find((item) => item.productId === productId);
       if (!existing) return state;
@@ -118,6 +123,47 @@ export const useCartStore = create<CartState>((set, get) => ({
         )
       };
     });
+  },
+
+  applyRemoteCartAdd: (productId, addedBy) => {
+    const product = productsMap[productId];
+    if (!product || !product.inStock) return;
+    soundFX.playPop();
+    set((state) => {
+      const existing = state.items.find((item) => item.productId === productId);
+      if (existing) {
+        return {
+          items: state.items.map((item) =>
+            item.productId === productId ? { ...item, qty: item.qty + 1 } : item
+          )
+        };
+      }
+      return {
+        items: [...state.items, { productId, qty: 1, addedBy }]
+      };
+    });
+  },
+
+  applyRemoteUpdateQty: (productId, delta) => {
+    set((state) => {
+      const existing = state.items.find((item) => item.productId === productId);
+      if (!existing) return state;
+      const newQty = existing.qty + delta;
+      if (newQty <= 0) {
+        return { items: state.items.filter((item) => item.productId !== productId) };
+      }
+      return {
+        items: state.items.map((item) =>
+          item.productId === productId ? { ...item, qty: newQty } : item
+        )
+      };
+    });
+  },
+
+  applyRemoteRemove: (productId) => {
+    set((state) => ({
+      items: state.items.filter((item) => item.productId !== productId)
+    }));
   },
 
   clearCart: () => set({ items: [] }),

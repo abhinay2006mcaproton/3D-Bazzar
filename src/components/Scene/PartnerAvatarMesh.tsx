@@ -46,12 +46,30 @@ export const PartnerAvatarMesh: React.FC = () => {
     }
   }, [actions, names]);
 
-  // Gentle wandering animation in aisle
+  // Smoothly interpolate partner position & rotation and animate walk/idle
+  const currentAnimRef = useRef<string>('idle');
   useFrame(({ clock }) => {
     if (!groupRef.current || !partner) return;
     const t = clock.elapsedTime;
-    groupRef.current.position.y = partner.position[1] + Math.sin(t * 2.5) * 0.02;
-    groupRef.current.rotation.y = partner.rotation + Math.sin(t * 0.8) * 0.12;
+    const targetX = partner.position[0];
+    const targetY = Math.max(0, partner.position[1] - 1.58);
+    const targetZ = partner.position[2];
+
+    const dx = targetX - groupRef.current.position.x;
+    const dz = targetZ - groupRef.current.position.z;
+    const isMoving = Math.hypot(dx, dz) > 0.04;
+
+    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetX, 0.18);
+    groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetY, 0.18) + Math.sin(t * 2.5) * 0.015;
+    groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, targetZ, 0.18);
+    groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, partner.rotation, 0.18);
+
+    const neededAnim = isMoving ? 'walk' : 'idle';
+    if (actions && currentAnimRef.current !== neededAnim && actions[neededAnim]) {
+      actions[currentAnimRef.current]?.fadeOut(0.2);
+      actions[neededAnim]?.reset().fadeIn(0.2).play();
+      currentAnimRef.current = neededAnim;
+    }
   });
 
   if (!partner) return null;

@@ -25,6 +25,8 @@ interface SocialRoomState {
   roomId: string | null;
   userName: string;
   isHost: boolean;
+  isLiveConnected: boolean;
+  partnerJoinedLive: boolean;
   partner: PartnerAvatar | null;
   appliedCoupon: StoreCoupon | null;
   discoveredCoupons: string[]; // coupon codes discovered
@@ -34,6 +36,8 @@ interface SocialRoomState {
   joinRoom: (roomId: string, name?: string) => void;
   leaveRoom: () => void;
   setUserName: (name: string) => void;
+  setLiveConnected: (connected: boolean) => void;
+  setLivePartner: (name: string, joined: boolean) => void;
   sendPing: (emoji: string) => void;
   updatePartnerPosition: (pos: [number, number, number], rot: number) => void;
   applyCoupon: (coupon: StoreCoupon | null) => void;
@@ -44,6 +48,8 @@ export const useSocialStore = create<SocialRoomState>((set, get) => ({
   roomId: null,
   userName: 'You',
   isHost: true,
+  isLiveConnected: false,
+  partnerJoinedLive: false,
   partner: null,
   appliedCoupon: null,
   discoveredCoupons: ['DESI10'],
@@ -67,26 +73,47 @@ export const useSocialStore = create<SocialRoomState>((set, get) => ({
   ],
 
   joinRoom: (roomId, name = 'You') => {
-    // Simulate a shopping buddy joining the store
-    const buddyNames = ['Priya', 'Rahul', 'Ananya', 'Amit', 'Neha'];
-    const randomBuddy = buddyNames[Math.floor(Math.random() * buddyNames.length)];
-
     set({
       roomId,
       userName: name,
+      partnerJoinedLive: false,
       partner: {
         id: 'buddy_1',
-        name: randomBuddy,
+        name: 'Waiting for friend...',
         color: '#ec4899', // vibrant pink
-        position: [-4.5, 0.9, -1.5],
+        position: [-4.5, 1.58, -1.5],
         rotation: 0,
-        lastPing: '👋 Hey, shopping together!'
+        lastPing: '🔗 Share link to shop live!'
       }
     });
   },
 
-  leaveRoom: () => set({ roomId: null, partner: null }),
+  leaveRoom: () => set({ roomId: null, partner: null, partnerJoinedLive: false }),
   setUserName: (userName) => set({ userName }),
+  setLiveConnected: (isLiveConnected) => set({ isLiveConnected }),
+  setLivePartner: (name, joined) => {
+    const current = get().partner;
+    if (joined) {
+      set({
+        partnerJoinedLive: true,
+        partner: {
+          id: 'buddy_1',
+          name,
+          color: '#ec4899',
+          position: current?.position || [0, 1.58, 9.0],
+          rotation: current?.rotation || 0,
+          lastPing: `👋 ${name} joined!`
+        }
+      });
+    } else {
+      set({
+        partnerJoinedLive: false,
+        partner: current
+          ? { ...current, name: 'Partner left', lastPing: '👋 Left room' }
+          : null
+      });
+    }
+  },
 
   sendPing: (emoji) => {
     // Set feedback or partner reaction

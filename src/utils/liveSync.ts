@@ -1,69 +1,255 @@
-// BroadcastChannel-based real-time synchronizer for multi-tab / local network testing
+// Cross-device real-time synchronizer for "Shop Together"
+// Uses WebSocket relay (LAN / Internet) + BroadcastChannel (same-browser tabs fallback)
 import { useCartStore } from '../store/cartStore';
 import { useSocialStore } from '../store/socialStore';
 
+interface SyncMessage {
+  type:
+    | 'PARTNER_JOIN'
+    | 'PARTNER_LEAVE'
+    | 'PARTNER_MOVE'
+    | 'CART_ADD'
+    | 'CART_UPDATE_QTY'
+    | 'CART_REMOVE'
+    | 'PARTNER_PING';
+  roomId?: string;
+  clientId: string;
+  senderName?: string;
+  position?: [number, number, number];
+  rotation?: number;
+  productId?: string;
+  qty?: number;
+  delta?: number;
+  emoji?: string;
+}
+
 export class LiveStoreSync {
   private channel: BroadcastChannel | null = null;
+  private ws: WebSocket | null = null;
   private channelName = 'bazaar_3d_sync_v1';
+  private clientId = `cli_${Math.random().toString(36).slice(2, 10)}`;
+  private lastMoveSentAt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private initialized = false;
 
   init() {
-    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return;
+    if (typeof window === 'undefined' || this.initialized) return;
+    this.initialized = true;
 
-    this.channel = new BroadcastChannel(this.channelName);
+    // 1. Same-browser multi-tab fallback
+    if ('BroadcastChannel' in window) {
+      this.channel = new BroadcastChannel(this.channelName);
+      this.channel.onmessage = (event) => this.handleIncoming(event.data);
+    }
 
-    this.channel.onmessage = (event) => {
-      const data = event.data;
-      if (!data || !data.type) return;
+    // 2. Cross-device WebSocket connection
+    this.connectWebSocket();
+  }
 
-      const socialStore = useSocialStore.getState();
-      const cartStore = useCartStore.getState();
+  private getWsUrl(): string {
+    const customUrl = (import.meta as any).env?.VITE_SYNC_WS_URL;
+    if (customUrl) return customUrl;
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.hostname || 'localhost';
+    return `${protocol}//${host}:8086`;
+  }
 
-      if (data.type === 'PARTNER_JOIN') {
-        if (!socialStore.partner) {
-          socialStore.joinRoom(data.roomId, data.senderName);
-        }
-      } else if (data.type === 'PARTNER_MOVE') {
-        if (socialStore.roomId) {
-          socialStore.updatePartnerPosition(data.position, data.rotation);
-        }
-      } else if (data.type === 'CART_ADD') {
-        // Sync item added by peer tab
-        const existing = cartStore.items.find((i) => i.productId === data.productId);
-        if (!existing) {
-          useCartStore.setState({
-            items: [...cartStore.items, { productId: data.productId, qty: data.qty || 1, addedBy: data.senderName }]
+  private connectWebSocket() {
+    if (typeof window === 'undefined') return;
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
+    try {
+      const ws = new WebSocket(this.getWsUrl());
+      this.ws = ws;
+
+      ws.onopen = () => {
+        useSocialStore.getState().setLiveConnected(true);
+        const { roomId, userName } = useSocialStore.getState();
+        if (roomId) {
+          this.sendRaw({
+            type: 'PARTNER_JOIN',
+            roomId,
+            clientId: this.clientId,
+            senderName: userName,
           });
         }
-      } else if (data.type === 'PARTNER_PING') {
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          this.handleIncoming(data);
+        } catch {
+          // ignore malformed payload
+        }
+      };
+
+      ws.onclose = () => {
+        useSocialStore.getState().setLiveConnected(false);
+        this.ws = null;
+        if (useSocialStore.getState().roomId) {
+          if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 3000);
+        }
+      };
+
+      ws.onerror = () => {
+        // Handled by onclose fallback
+      };
+    } catch {
+      useSocialStore.getState().setLiveConnected(false);
+    }
+  }
+
+  private sendRaw(msg: SyncMessage) {
+    const { roomId } = useSocialStore.getState();
+    const payload: SyncMessage = { ...msg, roomId: msg.roomId || roomId || undefined, clientId: this.clientId };
+
+    if (this.channel) {
+      try {
+        this.channel.postMessage(payload);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(JSON.stringify(payload));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  private handleIncoming(data: SyncMessage) {
+    if (!data || !data.type || data.clientId === this.clientId) return;
+
+    const socialStore = useSocialStore.getState();
+    const cartStore = useCartStore.getState();
+
+    // Ignore messages from other rooms
+    if (data.roomId && socialStore.roomId && data.roomId !== socialStore.roomId) return;
+
+    if (data.type === 'PARTNER_JOIN') {
+      if (socialStore.roomId) {
+        socialStore.setLivePartner(data.senderName || 'Friend', true);
+      }
+    } else if (data.type === 'PARTNER_LEAVE') {
+      if (socialStore.roomId) {
+        socialStore.setLivePartner(data.senderName || 'Friend', false);
+      }
+    } else if (data.type === 'PARTNER_MOVE' && data.position) {
+      if (socialStore.roomId) {
+        if (!socialStore.partnerJoinedLive) {
+          socialStore.setLivePartner(data.senderName || 'Friend', true);
+        }
+        socialStore.updatePartnerPosition(data.position, data.rotation || 0);
+      }
+    } else if (data.type === 'CART_ADD' && data.productId) {
+      if (socialStore.roomId) {
+        cartStore.applyRemoteCartAdd(data.productId, data.senderName || 'Partner');
+      }
+    } else if (data.type === 'CART_UPDATE_QTY' && data.productId && typeof data.delta === 'number') {
+      if (socialStore.roomId) {
+        cartStore.applyRemoteUpdateQty(data.productId, data.delta);
+      }
+    } else if (data.type === 'CART_REMOVE' && data.productId) {
+      if (socialStore.roomId) {
+        cartStore.applyRemoteRemove(data.productId);
+      }
+    } else if (data.type === 'PARTNER_PING' && data.emoji) {
+      if (socialStore.roomId) {
         socialStore.sendPing(data.emoji);
       }
-    };
+    }
+  }
+
+  joinRoom(roomId: string, senderName: string) {
+    this.init();
+    this.connectWebSocket();
+    this.sendRaw({
+      type: 'PARTNER_JOIN',
+      roomId,
+      clientId: this.clientId,
+      senderName,
+    });
+  }
+
+  leaveRoom(roomId: string, senderName: string) {
+    this.sendRaw({
+      type: 'PARTNER_LEAVE',
+      roomId,
+      clientId: this.clientId,
+      senderName,
+    });
   }
 
   broadcastMove(position: [number, number, number], rotation: number) {
-    if (!this.channel) return;
-    this.channel.postMessage({
+    const { roomId, userName } = useSocialStore.getState();
+    if (!roomId) return;
+
+    const now = performance.now();
+    if (now - this.lastMoveSentAt < 50) return; // 20 Hz throttle
+    this.lastMoveSentAt = now;
+
+    this.sendRaw({
       type: 'PARTNER_MOVE',
+      roomId,
+      clientId: this.clientId,
+      senderName: userName,
       position,
-      rotation
+      rotation,
     });
   }
 
   broadcastCartAdd(productId: string, senderName: string) {
-    if (!this.channel) return;
-    this.channel.postMessage({
+    const { roomId } = useSocialStore.getState();
+    if (!roomId) return;
+    this.sendRaw({
       type: 'CART_ADD',
+      roomId,
+      clientId: this.clientId,
       productId,
       qty: 1,
-      senderName
+      senderName,
+    });
+  }
+
+  broadcastUpdateQty(productId: string, delta: number) {
+    const { roomId } = useSocialStore.getState();
+    if (!roomId) return;
+    this.sendRaw({
+      type: 'CART_UPDATE_QTY',
+      roomId,
+      clientId: this.clientId,
+      productId,
+      delta,
+    });
+  }
+
+  broadcastRemove(productId: string) {
+    const { roomId } = useSocialStore.getState();
+    if (!roomId) return;
+    this.sendRaw({
+      type: 'CART_REMOVE',
+      roomId,
+      clientId: this.clientId,
+      productId,
     });
   }
 
   broadcastPing(emoji: string) {
-    if (!this.channel) return;
-    this.channel.postMessage({
+    const { roomId, userName } = useSocialStore.getState();
+    if (!roomId) return;
+    this.sendRaw({
       type: 'PARTNER_PING',
-      emoji
+      roomId,
+      clientId: this.clientId,
+      senderName: userName,
+      emoji,
     });
   }
 }

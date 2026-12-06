@@ -448,7 +448,7 @@ export function useMovement(racksBoundingBoxes: BoundingBox[]) {
       const cos = Math.cos(userRotation);
 
       const dx = (sidewaysImpulse * cos - forwardImpulse * sin) * baseSpeed;
-      const dz = (sidewaysImpulse * sin - forwardImpulse * cos) * baseSpeed;
+      const dz = (-sidewaysImpulse * sin - forwardImpulse * cos) * baseSpeed;
 
       let nextX = userPosition[0] + dx;
       let nextZ = userPosition[2] + dz;

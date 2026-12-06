@@ -19,6 +19,7 @@ import { StoreLoadingScreen } from './components/UI/StoreLoadingScreen';
 import { useCameraStore } from './store/cameraStore';
 import { useCartStore } from './store/cartStore';
 import { useThemeStore } from './store/themeStore';
+import { useSocialStore } from './store/socialStore';
 import { useInteractionStore } from './store/interactionStore';
 import { liveSync } from './utils/liveSync';
 
@@ -41,9 +42,16 @@ export function App() {
     }
   }, [cartOpen, mode, viewMode, hasEnteredMall]);
 
-  // Initialize peer live broadcast sync and keyboard shortcut for Immersive Mode
+  // Initialize peer live broadcast + WebSocket sync and auto-join #room= if present in URL
   useEffect(() => {
     liveSync.init();
+
+    const match = window.location.hash.match(/^#room=([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      const roomId = match[1];
+      useSocialStore.getState().joinRoom(roomId, 'Friend');
+      liveSync.joinRoom(roomId, 'Friend');
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Toggle Immersive HUD on 'H' key (unless typing in search or input fields)

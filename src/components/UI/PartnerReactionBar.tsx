@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSocialStore } from '../../store/socialStore';
 import { useCameraStore } from '../../store/cameraStore';
+import { liveSync } from '../../utils/liveSync';
 
 export const PartnerReactionBar: React.FC = () => {
   const roomId = useSocialStore((s) => s.roomId);
@@ -36,8 +37,11 @@ export const PartnerReactionBar: React.FC = () => {
         {['👋 Hello', '❤️ Love this', '🛒 Check this', '🏃 Coming!'].map((emoji) => (
           <button
             key={emoji}
-            onClick={() => sendPing(emoji)}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-1 rounded-lg transition active:scale-95"
+            onClick={() => {
+              sendPing(emoji);
+              liveSync.broadcastPing(emoji);
+            }}
+            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-1 rounded-lg transition active:scale-95 cursor-pointer"
           >
             {emoji}
           </button>
