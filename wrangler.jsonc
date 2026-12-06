@@ -1,0 +1,24 @@
+{
+  "name": "3d-bazzar",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SHOP_ROOM",
+        "class_name": "ShopTogetherRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ShopTogetherRoom"]
+    }
+  ]
+}

@@ -29,8 +29,17 @@ export class LiveStoreSync {
   private channelName = 'bazaar_3d_sync_v1';
   private clientId = `cli_${Math.random().toString(36).slice(2, 10)}`;
   private lastMoveSentAt = 0;
+  private wsRetryCount = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
+
+  private setupReconnect() {
+    if (useSocialStore.getState().roomId && this.wsRetryCount < 2) {
+      this.wsRetryCount += 1;
+      if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 3000);
+    }
+  }
 
   init() {
     if (typeof window === 'undefined' || this.initialized) return;
@@ -41,17 +50,29 @@ export class LiveStoreSync {
       this.channel = new BroadcastChannel(this.channelName);
       this.channel.onmessage = (event) => this.handleIncoming(event.data);
     }
-
-    // 2. Cross-device WebSocket connection
-    this.connectWebSocket();
+    // Note: WebSocket is only connected when joining a Shop Together room
   }
 
-  private getWsUrl(): string {
+  private getWsUrl(): string | null {
     const customUrl = (import.meta as any).env?.VITE_SYNC_WS_URL;
     if (customUrl) return customUrl;
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+
     const host = window.location.hostname || 'localhost';
-    return `${protocol}//${host}:8086`;
+    const isLocalLan =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.endsWith('.local');
+
+    if (isLocalLan) {
+      return `ws://${host}:8086`;
+    }
+
+    // On hosted HTTPS (e.g. Cloudflare Workers), use standard port 443 (/ws?room=...) — never :8086
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const roomId = useSocialStore.getState().roomId || 'default';
+    return `${protocol}//${host}/ws?room=${encodeURIComponent(roomId)}`;
   }
 
   private connectWebSocket() {
@@ -60,11 +81,15 @@ export class LiveStoreSync {
       return;
     }
 
+    const wsUrl = this.getWsUrl();
+    if (!wsUrl) return;
+
     try {
-      const ws = new WebSocket(this.getWsUrl());
+      const ws = new WebSocket(wsUrl);
       this.ws = ws;
 
       ws.onopen = () => {
+        this.wsRetryCount = 0;
         useSocialStore.getState().setLiveConnected(true);
         const { roomId, userName } = useSocialStore.getState();
         if (roomId) {
@@ -89,10 +114,7 @@ export class LiveStoreSync {
       ws.onclose = () => {
         useSocialStore.getState().setLiveConnected(false);
         this.ws = null;
-        if (useSocialStore.getState().roomId) {
-          if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-          this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 3000);
-        }
+        this.setupReconnect();
       };
 
       ws.onerror = () => {
